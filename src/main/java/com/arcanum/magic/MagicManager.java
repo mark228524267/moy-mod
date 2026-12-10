@@ -31,6 +31,8 @@ import java.util.LinkedHashMap;
 public final class MagicManager {
 	/** Через сколько тиков после старта катсцены срабатывает заклинание. */
 	public static final int CUTSCENE_CAST_AT = 62;
+	/** Количество слотов заклинаний. */
+	public static final int SLOTS = 8;
 	/** Полная длительность катсцены (должна совпадать с клиентом). */
 	public static final int CUTSCENE_LEN = 92;
 
@@ -38,7 +40,16 @@ public final class MagicManager {
 		Spells.init();
 		Skills.init();
 
-		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.player));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			PlayerMagic m = data(handler.player);
+			if (!m.gotKit) {
+				m.gotKit = true;
+				handler.player.giveItemStack(new ItemStack(com.arcanum.ModItems.CONTINENT_MAP));
+				handler.player.giveItemStack(new ItemStack(com.arcanum.ModItems.STAFFS[0]));
+				markDirty(handler.player);
+			}
+			sync(handler.player);
+		});
 
 		ServerTickEvents.END_SERVER_TICK.register(MagicManager::tick);
 
@@ -50,6 +61,8 @@ public final class MagicManager {
 			if (mob instanceof MineMob) mult *= 2;
 			int gain = Math.max(1, (int) Math.ceil(mob.getMaxHealth() / 6.0 * mult));
 			m.points += gain;
+			m.gold += Math.max(1, Math.round(mob.getMaxHealth() / 4));
+			Quests.onKill(sp, m, entity);
 			markDirty(sp);
 			sp.sendMessage(Text.literal("+" + gain + " очк. прокачки").formatted(Formatting.GOLD), true);
 			sync(sp);
@@ -64,13 +77,29 @@ public final class MagicManager {
 		return m;
 	}
 
-	private static void markDirty(ServerPlayerEntity p) {
+	public static void markDirty(ServerPlayerEntity p) {
 		MagicState.get(p.getServer()).markDirty();
 	}
 
 	public static int maxMana(PlayerMagic m) { return 50 + 20 * m.level("mana"); }
 
-	private static ItemStack findStaff(ServerPlayerEntity p) {
+	/** Максимум маны с учётом посоха в руке (+8 за единицу мощности). */
+	public static int maxMana(ServerPlayerEntity p, PlayerMagic m) { return maxMana(m) + 8 * StaffItem.power(findStaff(p)); }
+
+	public static void addMana(ServerPlayerEntity p, int n) {
+		PlayerMagic m = data(p);
+		m.mana = Math.min(maxMana(p, m), m.mana + n);
+		sync(p);
+	}
+
+	public static void addGold(ServerPlayerEntity p, int n) {
+		PlayerMagic m = data(p);
+		m.gold = Math.max(0, m.gold + n);
+		markDirty(p);
+		sync(p);
+	}
+
+	public static ItemStack findStaff(ServerPlayerEntity p) {
 		if (p.getMainHandStack().getItem() instanceof StaffItem) return p.getMainHandStack();
 		if (p.getOffHandStack().getItem() instanceof StaffItem) return p.getOffHandStack();
 		return ItemStack.EMPTY;
@@ -85,8 +114,8 @@ public final class MagicManager {
 		int t = server.getTicks();
 		for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
 			PlayerMagic m = data(p);
-			double max = maxMana(m);
-			double regen = (2.0 + 0.6 * m.level("focus")) / 20.0;
+			double max = maxMana(p, m);
+			double regen = (2.0 + 0.6 * m.level("focus") + 0.4 * StaffItem.power(findStaff(p))) / 20.0;
 			if (m.mana < max) m.mana = Math.min(max, m.mana + regen);
 			if (t % 10 == 0) {
 				applyStats(p, m);
@@ -124,12 +153,12 @@ public final class MagicManager {
 	public static void sync(ServerPlayerEntity p) {
 		PlayerMagic m = data(p);
 		long now = p.getServerWorld().getTime();
-		int[] cd = new int[4];
-		for (int i = 0; i < 4; i++) {
+		int[] cd = new int[SLOTS];
+		for (int i = 0; i < SLOTS; i++) {
 			Long until = m.slots[i].isEmpty() ? null : m.cd.get(m.slots[i]);
 			cd[i] = until == null ? 0 : (int) Math.max(0, until - now);
 		}
-		ServerPlayNetworking.send(p, new SyncPayload(m.points, (int) m.mana, maxMana(m),
+		ServerPlayNetworking.send(p, new SyncPayload(m.points, (int) m.mana, maxMana(p, m), m.gold, com.arcanum.magic.Quests.describe(m),
 				new LinkedHashMap<>(m.lvl), m.slots.clone(), cd));
 	}
 
@@ -146,7 +175,7 @@ public final class MagicManager {
 		m.points -= price;
 		m.lvl.put(id, cur + 1);
 		if (s.spell() != null && cur == 0) {
-			for (int i = 0; i < 4; i++) {
+			for (int i = 0; i < SLOTS; i++) {
 				if (m.slots[i].isEmpty()) { m.slots[i] = id; break; }
 			}
 		}
@@ -157,14 +186,14 @@ public final class MagicManager {
 	}
 
 	public static void bind(ServerPlayerEntity p, String id, int slot) {
-		if (slot < 0 || slot > 3) return;
+		if (slot < 0 || slot >= SLOTS) return;
 		PlayerMagic m = data(p);
 		if (id.isEmpty()) {
 			m.slots[slot] = "";
 		} else {
 			Spell sp = Spells.BY_ID.get(id);
 			if (sp == null || m.level(id) < 1) return;
-			for (int i = 0; i < 4; i++) if (m.slots[i].equals(id)) m.slots[i] = "";
+			for (int i = 0; i < SLOTS; i++) if (m.slots[i].equals(id)) m.slots[i] = "";
 			m.slots[slot] = id;
 		}
 		markDirty(p);
@@ -173,7 +202,7 @@ public final class MagicManager {
 
 	// ---------- касты ----------
 	public static void cast(ServerPlayerEntity p, int slot) {
-		if (slot < 0 || slot > 3) return;
+		if (slot < 0 || slot >= SLOTS) return;
 		PlayerMagic m = data(p);
 		long now = p.getServerWorld().getTime();
 		if (now < m.busyUntil) return;

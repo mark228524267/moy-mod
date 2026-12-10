@@ -2,6 +2,8 @@ name: build
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -11,9 +13,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-      - run: chmod +x gradlew
-      - run: ./gradlew build
+      - name: Найти проект (распаковать zip, если загружен архив)
+        run: |
+          if [ ! -f gradlew ] && [ -f arcanum-mod-src.zip ]; then unzip -q arcanum-mod-src.zip && cd arcanum; fi
+          echo "PROJECT_DIR=$(pwd)" >> $GITHUB_ENV
+      - name: Сборка
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          chmod +x gradlew
+          ./gradlew build
+      - name: Положить мод в Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Arcanum — сборка ${{ github.run_number }}
+          files: ${{ env.PROJECT_DIR }}/build/libs/arcanum-1.0.0.jar
       - uses: actions/upload-artifact@v4
         with:
           name: arcanum-jar
-          path: build/libs/*.jar
+          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar

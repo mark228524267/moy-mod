@@ -9,6 +9,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.text.Text;
 import net.minecraft.util.Rarity;
+import com.arcanum.ModEntities.Stats;
 
 public final class ModItems {
 	public static final Item SMALL_MAGESTONE = reg("small_magestone", new Item(new Item.Settings()));
@@ -24,6 +25,14 @@ public final class ModItems {
 			new SpawnEggItem(ModEntities.CRYSTAL_SPIDER, 0x1E6E70, 0x6BFFF0, new Item.Settings()));
 	public static final Item MINE_WRAITH_EGG = reg("mine_wraith_spawn_egg",
 			new SpawnEggItem(ModEntities.MINE_WRAITH, 0x2A1E46, 0x7CF7FF, new Item.Settings()));
+
+	public static final Item ELIXIR_SMALL = reg("mana_elixir_small", new MagicConsumables.ManaElixir(60, new Item.Settings().maxCount(16)));
+	public static final Item ELIXIR_MEDIUM = reg("mana_elixir_medium", new MagicConsumables.ManaElixir(150, new Item.Settings().maxCount(16).rarity(Rarity.UNCOMMON)));
+	public static final Item ELIXIR_LARGE = reg("mana_elixir_large", new MagicConsumables.ManaElixir(320, new Item.Settings().maxCount(16).rarity(Rarity.RARE)));
+	public static final Item POUCH_SMALL = reg("gold_pouch_small", new MagicConsumables.GoldPouch(100, new Item.Settings().maxCount(16)));
+	public static final Item POUCH_MEDIUM = reg("gold_pouch_medium", new MagicConsumables.GoldPouch(500, new Item.Settings().maxCount(16).rarity(Rarity.UNCOMMON)));
+	public static final Item POUCH_LARGE = reg("gold_pouch_large", new MagicConsumables.GoldPouch(2500, new Item.Settings().maxCount(16).rarity(Rarity.RARE)));
+	public static final Item CONTINENT_MAP = reg("continent_map", new MagicConsumables.MapItem(new Item.Settings().maxCount(1).rarity(Rarity.UNCOMMON)));
 
 	static {
 		for (int i = 0; i < 6; i++) {
@@ -52,10 +61,23 @@ public final class ModItems {
 								e.add(st);
 							}
 						}
+						e.add(CONTINENT_MAP);
+						e.add(ELIXIR_SMALL); e.add(ELIXIR_MEDIUM); e.add(ELIXIR_LARGE);
+						e.add(POUCH_SMALL); e.add(POUCH_MEDIUM); e.add(POUCH_LARGE);
+						for (Item it : ModGear.SWORDS) e.add(it);
+						for (Item[] set : ModGear.ARMOR) for (Item it : set) e.add(it);
+						e.add(ModBlocks.DUNGEON_GATE);
+						for (Stats st : ModEntities.MOBS) e.add(Registries.ITEM.get(Arcanum.id(st.id() + "_spawn_egg")));
 						e.add(STONE_MINER_EGG);
 						e.add(CRYSTAL_SPIDER_EGG);
 						e.add(MINE_WRAITH_EGG);
 					}).build());
+
+	static {
+		for (Stats st : ModEntities.MOBS) {
+			reg(st.id() + "_spawn_egg", new SpawnEggItem(ModEntities.MOB_TYPES.get(st.id()), st.egg1(), st.egg2(), new Item.Settings()));
+		}
+	}
 
 	private static Item reg(String name, Item item) {
 		return Registry.register(Registries.ITEM, Arcanum.id(name), item);

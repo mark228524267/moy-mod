@@ -20,13 +20,15 @@ public final class Hud {
 		int fill = ClientState.maxMana <= 0 ? 0 : (int) (bw * Math.min(1f, ClientState.mana / (float) ClientState.maxMana));
 		ctx.fill(bx, by, bx + fill, by + 6, 0xFF3FA7FF);
 		ctx.drawText(font, "Мана " + ClientState.mana + "/" + ClientState.maxMana, bx, by - 10, 0xFF9FD0FF, true);
+		ctx.drawText(font, "Золото: " + ClientState.gold, bx, by - 32, 0xFFFFE066, true);
+		if (!ClientState.quest.isEmpty()) ctx.drawText(font, font.trimToWidth("Задание: " + ClientState.quest, 300), bx, by - 43, 0xFFB5F5B5, true);
 		ctx.drawText(font, "Очки: " + ClientState.points + "  [" + ArcanumClient.OPEN.getBoundKeyLocalizedText().getString() + "]",
 				bx, by - 21, 0xFFFFD35A, true);
 
 		// слоты заклинаний (справа)
 		long now = mc.world.getTime();
-		for (int i = 0; i < 4; i++) {
-			int x = w - 112, y = h / 2 - 48 + i * 24;
+		for (int i = 0; i < 8; i++) {
+			int x = w - 112, y = h / 2 - 96 + i * 24;
 			String id = ClientState.slots[i];
 			Spell sp = id.isEmpty() ? null : Spells.BY_ID.get(id);
 			ctx.fill(x, y, x + 108, y + 20, 0x99000000);

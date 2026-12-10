@@ -225,6 +225,10 @@ ru = {
  "key.arcanum.cast2": "Заклинание — слот 2",
  "key.arcanum.cast3": "Заклинание — слот 3",
  "key.arcanum.cast4": "Заклинание — слот 4",
+ "key.arcanum.cast5": "Заклинание — слот 5",
+ "key.arcanum.cast6": "Заклинание — слот 6",
+ "key.arcanum.cast7": "Заклинание — слот 7",
+ "key.arcanum.cast8": "Заклинание — слот 8",
 }
 en = {
  "itemGroup.arcanum.main": "Arcanum — Magic",
@@ -252,6 +256,10 @@ en = {
  "key.arcanum.cast2": "Cast Spell — Slot 2",
  "key.arcanum.cast3": "Cast Spell — Slot 3",
  "key.arcanum.cast4": "Cast Spell — Slot 4",
+ "key.arcanum.cast5": "Cast Spell — Slot 5",
+ "key.arcanum.cast6": "Cast Spell — Slot 6",
+ "key.arcanum.cast7": "Cast Spell — Slot 7",
+ "key.arcanum.cast8": "Cast Spell — Slot 8",
 }
 w(f"{A}/lang/ru_ru.json", ru)
 w(f"{A}/lang/en_us.json", en)

@@ -19,6 +19,8 @@ import java.util.List;
 public class SkillScreen extends Screen {
 	private static String group = School.WATER.name();
 	private Skill selected;
+	private int scroll = 0;
+	private int treeTop, treeBottom;
 
 	private record Btn(int x, int y, int w, int h, Runnable act) {}
 
@@ -71,6 +73,7 @@ public class SkillScreen extends Screen {
 			btn(ctx, x0 + i * tw, y0, tw, 18, label(g), cur ? 0xFFFFFFFF : color(g), cur ? 0xFF2A2A44 : 0xFF181826, mx, my, () -> {
 				group = g;
 				selected = null;
+				scroll = 0;
 			});
 		}
 		ctx.drawText(textRenderer, "Очки: " + ClientState.points, x0 + 6, y0 + 22, 0xFFFFD35A, true);
@@ -80,14 +83,19 @@ public class SkillScreen extends Screen {
 				: "Без посоха: заклинания ур.1";
 		ctx.drawText(textRenderer, staffTxt, x0 + pw - 6 - textRenderer.getWidth(staffTxt), y0 + 22, 0xFFE0B0FF, true);
 
-		// дерево
+		// дерево (прокручивается колёсиком мыши)
 		List<Skill> list = Skills.group(group);
-		int maxCol = 0;
-		for (Skill s : list) maxCol = Math.max(maxCol, s.col());
-		int sx = 100, sy = 46, bs = 26;
+		int maxCol = 0, maxRow = 0;
+		for (Skill s : list) { maxCol = Math.max(maxCol, s.col()); maxRow = Math.max(maxRow, s.row()); }
+		int sx = 84, sy = 40, bs = 22;
 		int treeX = x0 + pw / 2 - (maxCol * sx) / 2 - bs / 2;
-		int treeY = y0 + 38;
+		treeTop = y0 + 36;
+		treeBottom = y0 + ph - 66;
+		int contentH = (maxRow + 1) * sy + 4;
+		scroll = Math.max(0, Math.min(scroll, Math.max(0, contentH - (treeBottom - treeTop))));
+		int treeY = treeTop - scroll + 2;
 		int gc = color(group);
+		ctx.enableScissor(x0 + 2, treeTop, x0 + pw - 2, treeBottom);
 
 		for (Skill s : list) {
 			if (s.parent() == null) continue;
@@ -102,24 +110,26 @@ public class SkillScreen extends Screen {
 		}
 		for (Skill s : list) {
 			int nx = treeX + s.col() * sx, ny = treeY + s.row() * sy;
+			if (ny + bs + 12 < treeTop || ny > treeBottom) continue;
 			int lv = ClientState.level(s.id());
 			boolean unlocked = s.parent() == null || ClientState.level(s.parent()) > 0;
 			boolean afford = unlocked && lv < s.max() && ClientState.points >= s.priceFor(lv);
 			int border = lv > 0 ? gc : unlocked ? 0xFF9A9AB0 : 0xFF3A3A48;
-			int bg = lv > 0 ? 0xFF22223A : 0xFF16161F;
-			ctx.fill(nx, ny, nx + bs, ny + bs, bg);
+			ctx.fill(nx, ny, nx + bs, ny + bs, lv > 0 ? 0xFF22223A : 0xFF16161F);
 			ctx.drawBorder(nx, ny, bs, bs, border);
 			if (s == selected) ctx.drawBorder(nx - 2, ny - 2, bs + 4, bs + 4, 0xFFFFFFFF);
 			if (afford) ctx.drawBorder(nx + 1, ny + 1, bs - 2, bs - 2, 0xFF55FF55);
 			String initials = s.name().replace("Мастерство: ", "").substring(0, 1);
-			ctx.drawCenteredTextWithShadow(textRenderer, s.spell() != null ? initials : s.group().equals(Skills.STATS) ? initials : "★",
-					nx + bs / 2, ny + 4, lv > 0 ? gc : 0xFF888899);
-			ctx.drawCenteredTextWithShadow(textRenderer, lv + "/" + s.max(), nx + bs / 2, ny + 15, lv > 0 ? 0xFFFFFFFF : 0xFF777788);
-			ctx.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(s.name().replace("Мастерство: ", "★ "), sx - 6),
-					nx + bs / 2, ny + bs + 3, unlocked ? 0xFFDDDDEE : 0xFF666677);
+			ctx.drawCenteredTextWithShadow(textRenderer, s.group().equals(Skills.STATS) || s.spell() != null ? initials : "★",
+					nx + bs / 2, ny + 3, lv > 0 ? gc : 0xFF888899);
+			ctx.drawCenteredTextWithShadow(textRenderer, lv + "/" + s.max(), nx + bs / 2, ny + 12, lv > 0 ? 0xFFFFFFFF : 0xFF777788);
+			ctx.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(s.name().replace("Мастерство: ", "★ "), sx - 4),
+					nx + bs / 2, ny + bs + 2, unlocked ? 0xFFDDDDEE : 0xFF666677);
 			final Skill fs = s;
-			btns.add(new Btn(nx, ny, bs, bs, () -> selected = fs));
+			if (ny + bs > treeTop && ny < treeBottom) btns.add(new Btn(nx, Math.max(ny, treeTop), bs, bs, () -> selected = fs));
 		}
+		ctx.disableScissor();
+		if (maxRow > 2) ctx.drawText(textRenderer, "колёсико мыши — прокрутка", x0 + pw - 6 - textRenderer.getWidth("колёсико мыши — прокрутка"), treeBottom - 10, 0xFF666677, false);
 
 		// панель описания
 		int iy = y0 + ph - 62;
@@ -161,11 +171,11 @@ public class SkillScreen extends Screen {
 			// привязка к слотам
 			if (s.spell() != null && lv > 0) {
 				ctx.drawText(textRenderer, "Слот:", bx, by + 24, 0xFFBBBBCC, true);
-				for (int i = 0; i < 4; i++) {
+				for (int i = 0; i < 8; i++) {
 					final int slot = i;
 					boolean bound = ClientState.slots[i].equals(sid);
 					String k = ArcanumClient.CAST[i].getBoundKeyLocalizedText().getString();
-					btn(ctx, bx + 34 + i * 32, by + 20, 30, 16, k, bound ? 0xFFFFFFFF : 0xFFAAAAAA,
+					btn(ctx, bx + 34 + i * 16, by + 20, 15, 16, k, bound ? 0xFFFFFFFF : 0xFFAAAAAA,
 							bound ? 0xFF2A4A7A : 0xFF22222C, mx, my,
 							() -> ClientPlayNetworking.send(new ActionPayload("bind", bound ? "" : sid, slot)));
 				}
@@ -184,6 +194,13 @@ public class SkillScreen extends Screen {
 			}
 		}
 		return super.mouseClicked(mx, my, button);
+	}
+
+	@Override
+	public boolean mouseScrolled(double mx, double my, double hAmount, double vAmount) {
+		scroll -= (int) (vAmount * 24);
+		if (scroll < 0) scroll = 0;
+		return true;
 	}
 
 	@Override

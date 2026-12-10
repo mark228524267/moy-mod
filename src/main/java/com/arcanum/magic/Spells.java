@@ -60,6 +60,14 @@ public final class Spells {
 		add("lightning_strike", School.LIGHTNING, 0, "Молния", "Удар молнии в точку прицела (без пожара).", 10, 60, Spells::lightningStrike);
 		add("chain_lightning", School.LIGHTNING, 1, "Цепная молния", "Перескакивает между врагами; чем выше уровень, тем длиннее цепь.", 14, 50, Spells::chainLightning);
 		add("thunderstorm", School.LIGHTNING, 2, "Грозовой шторм", "Серия молний в области вокруг точки прицела.", 40, 360, Spells::thunderstorm);
+		for (School sc : School.values()) {
+			String[][] t = SpellTable.of(sc);
+			for (int i = 0; i < t.length; i++) {
+				Spell sp = SpellGen.build(sc, 3 + i, t[i][0], t[i][1]);
+				ALL.add(sp);
+				BY_ID.put(sp.id(), sp);
+			}
+		}
 	}
 
 	// ---------- ВОДА ----------

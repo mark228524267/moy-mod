@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "item": "arcanum:medium_magestone"
+    }
+  ],
+  "result": {
+    "id": "arcanum:mana_elixir_medium",
+    "count": 1
+  }
+}

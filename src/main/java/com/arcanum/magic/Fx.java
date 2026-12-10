@@ -6,7 +6,10 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.entity.effect.StatusEffect;
+import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.registry.Registries;
@@ -142,5 +145,23 @@ public final class Fx {
 			m.move(0, -1, 0);
 		}
 		return new Vec3d(p.x, m.getY() + 1.0, p.z);
+	}
+
+	/** Эффект по id из реестра ("slowness", "wither"...); null, если такого нет. */
+	public static RegistryEntry<StatusEffect> eff(String id) {
+		return Registries.STATUS_EFFECT.getEntry(Identifier.ofVanilla(id)).map(e -> (RegistryEntry<StatusEffect>) e).orElse(null);
+	}
+
+	/** Накладывает эффект на цель; id "fire" — поджог (dur в тиках → секунды). */
+	public static void apply(Ctx c, LivingEntity t, String id, int dur, int amp) {
+		if (id.equals("fire")) { t.setOnFireFor(Math.max(1, dur / 20)); return; }
+		RegistryEntry<StatusEffect> e = eff(id);
+		if (e != null) t.addStatusEffect(new StatusEffectInstance(e, dur, amp), c.p);
+	}
+
+	/** Поворот вектора вокруг оси Y на deg градусов. */
+	public static Vec3d rotY(Vec3d v, double deg) {
+		double a = Math.toRadians(deg), cs = Math.cos(a), sn = Math.sin(a);
+		return new Vec3d(v.x * cs - v.z * sn, v.y, v.x * sn + v.z * cs);
 	}
 }

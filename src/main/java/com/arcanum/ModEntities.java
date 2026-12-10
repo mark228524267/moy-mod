@@ -1,15 +1,39 @@
 package com.arcanum;
 
-import com.arcanum.mob.CrystalSpiderEntity;
-import com.arcanum.mob.MineWraithEntity;
-import com.arcanum.mob.StoneMinerEntity;
+import com.arcanum.mob.*;
+import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
+import net.minecraft.entity.SpawnLocationTypes;
+import net.minecraft.entity.SpawnRestriction;
+import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.world.Heightmap;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public final class ModEntities {
+	public record Stats(String id, double hp, double dmg, double speed, double armor, double kb, float w, float h, int egg1, int egg2, int spawnWeight) {}
+
+	/** Новые мобы: гуманоиды с общим классом DungeonMob (живут в подземельях, часть — и на поверхности). */
+	public static final Stats[] MOBS = {
+			new Stats("goblin", 18, 3, 0.32, 0, 0.0, 0.6f, 1.5f, 0x3E7A2E, 0x1C3A12, 25),
+			new Stats("bandit", 26, 5, 0.28, 2, 0.0, 0.6f, 1.95f, 0x6B4A2B, 0xA03020, 14),
+			new Stats("orc", 50, 8, 0.25, 4, 0.3, 0.8f, 2.1f, 0x4F6B3A, 0x8A8A8A, 8),
+			new Stats("ghoul", 34, 6, 0.30, 0, 0.0, 0.6f, 1.95f, 0x7A7A66, 0x3A4A2A, 9),
+			new Stats("skeleton_knight", 40, 7, 0.26, 8, 0.2, 0.6f, 1.99f, 0xC9C9C0, 0x5A5A66, 8),
+			new Stats("cultist", 24, 6, 0.26, 0, 0.0, 0.6f, 1.95f, 0x4A1E6B, 0xB070E0, 6),
+			new Stats("dark_knight", 70, 11, 0.27, 12, 0.6, 0.7f, 2.0f, 0x1E1E26, 0x7A1A1A, 3),
+			new Stats("golem_guardian", 120, 16, 0.22, 10, 1.0, 1.1f, 2.8f, 0x7A7A7A, 0x30A0B0, 0)};
+
+	private static final Map<String, Stats> BY_ID = new HashMap<>();
+	public static final Map<String, EntityType<DungeonMob>> MOB_TYPES = new HashMap<>();
+
 	public static final EntityType<StoneMinerEntity> STONE_MINER = reg("stone_miner",
 			EntityType.Builder.create(StoneMinerEntity::new, SpawnGroup.MONSTER).dimensions(0.8f, 2.3f).maxTrackingRange(8));
 	public static final EntityType<CrystalSpiderEntity> CRYSTAL_SPIDER = reg("crystal_spider",
@@ -17,7 +41,26 @@ public final class ModEntities {
 	public static final EntityType<MineWraithEntity> MINE_WRAITH = reg("mine_wraith",
 			EntityType.Builder.create(MineWraithEntity::new, SpawnGroup.MONSTER).dimensions(0.6f, 1.95f).maxTrackingRange(8));
 
-	private static <T extends net.minecraft.entity.Entity> EntityType<T> reg(String name, EntityType.Builder<T> b) {
+	public static final EntityType<DungeonBossEntity> DUNGEON_BOSS = reg("dungeon_boss",
+			EntityType.Builder.create(DungeonBossEntity::new, SpawnGroup.MONSTER).dimensions(1.0f, 2.8f).maxTrackingRange(10));
+
+	public static final String[] NPC_IDS = {"citizen", "smith", "merchant", "king", "guard"};
+	public static final Map<String, EntityType<CitizenEntity>> NPCS = new HashMap<>();
+
+	static {
+		for (Stats s : MOBS) {
+			BY_ID.put(s.id(), s);
+			MOB_TYPES.put(s.id(), reg(s.id(), EntityType.Builder.create(DungeonMob::new, SpawnGroup.MONSTER)
+					.dimensions(s.w(), s.h()).maxTrackingRange(8)));
+		}
+		for (String id : NPC_IDS) {
+			NPCS.put(id, reg(id, EntityType.Builder.create(CitizenEntity::new, SpawnGroup.CREATURE).dimensions(0.6f, 1.95f).maxTrackingRange(8)));
+		}
+	}
+
+	public static Stats stats(String id) { return BY_ID.get(id); }
+
+	private static <T extends Entity> EntityType<T> reg(String name, EntityType.Builder<T> b) {
 		return Registry.register(Registries.ENTITY_TYPE, Arcanum.id(name), b.build(name));
 	}
 
@@ -25,5 +68,15 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(STONE_MINER, StoneMinerEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(CRYSTAL_SPIDER, CrystalSpiderEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(MINE_WRAITH, MineWraithEntity.createAttributes());
+		for (Stats s : MOBS) {
+			EntityType<DungeonMob> t = MOB_TYPES.get(s.id());
+			FabricDefaultAttributeRegistry.register(t, DungeonMob.attrs(s));
+			if (s.spawnWeight() > 0) {
+				SpawnRestriction.register(t, SpawnLocationTypes.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, HostileEntity::canSpawnInDark);
+				BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), SpawnGroup.MONSTER, t, s.spawnWeight(), 1, 3);
+			}
+		}
+		FabricDefaultAttributeRegistry.register(DUNGEON_BOSS, DungeonMob.attrs(new Stats("boss", 200, 10, 0.28, 4, 0.9, 1.0f, 2.8f, 0, 0, 0)));
+		for (EntityType<CitizenEntity> t : NPCS.values()) FabricDefaultAttributeRegistry.register(t, CitizenEntity.createAttributes());
 	}
 }

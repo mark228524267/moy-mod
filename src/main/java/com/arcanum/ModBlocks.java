@@ -1,5 +1,6 @@
 package com.arcanum;
 
+import com.arcanum.world.DungeonPortalBlock;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
@@ -20,6 +21,14 @@ public final class ModBlocks {
 	// Большая — самая редкая и твёрдая
 	public static final Block ORE_LARGE = reg("magestone_ore_large", new ExperienceDroppingBlock(
 			UniformIntProvider.create(5, 9), AbstractBlock.Settings.copy(Blocks.GOLD_ORE).strength(5.0f, 6.0f).luminance(s -> 7)));
+
+	private static AbstractBlock.Settings portal() {
+		return AbstractBlock.Settings.create().strength(-1.0f, 3600000.0f).dropsNothing().luminance(s -> 10);
+	}
+
+	public static final Block DUNGEON_GATE = reg("dungeon_gate", new DungeonPortalBlock(portal(), DungeonPortalBlock.Mode.GATE));
+	public static final Block DUNGEON_DOWN = reg("dungeon_down", new DungeonPortalBlock(portal(), DungeonPortalBlock.Mode.DOWN));
+	public static final Block DUNGEON_UP = reg("dungeon_up", new DungeonPortalBlock(portal(), DungeonPortalBlock.Mode.UP));
 
 	private static Block reg(String name, Block block) {
 		Registry.register(Registries.ITEM, Arcanum.id(name), new BlockItem(block, new Item.Settings()));

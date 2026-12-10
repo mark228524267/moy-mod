@@ -2,7 +2,7 @@ package com.arcanum.magic;
 
 import java.util.*;
 
-/** Все навыки: по 3 заклинания + мастерство в каждой из 7 школ и 9 характеристик игрока. */
+/** Все навыки: по 50 заклинаний (10 рядов по 5) + мастерство в каждой из 7 школ и 9 характеристик игрока. */
 public final class Skills {
 	public static final String STATS = "STATS";
 	public static final List<Skill> ALL = new ArrayList<>();
@@ -13,11 +13,12 @@ public final class Skills {
 	static {
 		for (School sc : School.values()) {
 			List<Spell> sp = Spells.of(sc);
-			Spell a = sp.get(0), b = sp.get(1), c = sp.get(2);
-			add(new Skill(a.id(), sc.name(), a.name(), a.desc(), 4, 1, null, 1, 0, a));
-			add(new Skill(sc.masteryId(), sc.name(), "Мастерство: " + sc.ru, "+8% к силе всех заклинаний школы за уровень.", 5, 2, a.id(), 0, 1, null));
-			add(new Skill(b.id(), sc.name(), b.name(), b.desc(), 4, 2, a.id(), 2, 1, b));
-			add(new Skill(c.id(), sc.name(), c.name(), c.desc(), 4, 3, b.id(), 2, 2, c));
+			for (Spell x : sp) {
+				int tier = x.index() / 5, col = x.index() % 5;
+				String parent = tier == 0 ? null : sp.get(x.index() - 5).id();
+				add(new Skill(x.id(), sc.name(), x.name(), x.desc(), 4, tier + 1, parent, col, tier, x));
+			}
+			add(new Skill(sc.masteryId(), sc.name(), "Мастерство: " + sc.ru, "+8% к силе всех заклинаний школы за уровень.", 5, 2, null, 5, 0, null));
 		}
 		stat("sword", "Владение мечом", "+7% урона и +2% скорости атаки с мечом в руке за уровень.", 10, 0, 0);
 		stat("strength", "Сила", "+0.5 к урону в ближнем бою за уровень.", 10, 1, 0);

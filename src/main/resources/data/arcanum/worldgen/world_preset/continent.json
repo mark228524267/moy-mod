@@ -1,0 +1,43 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "arcanum:continent",
+        "biome_source": {
+          "type": "arcanum:continent",
+          "deep_ocean": "minecraft:deep_ocean",
+          "ocean": "minecraft:ocean",
+          "beach": "minecraft:beach",
+          "plains": "minecraft:plains",
+          "forest": "minecraft:forest",
+          "taiga": "minecraft:taiga",
+          "desert": "minecraft:desert",
+          "swamp": "minecraft:swamp",
+          "mountains": "minecraft:windswept_hills"
+        }
+      }
+    },
+    "minecraft:the_nether": {
+      "type": "minecraft:the_nether",
+      "generator": {
+        "type": "minecraft:noise",
+        "settings": "minecraft:nether",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:nether"
+        }
+      }
+    },
+    "minecraft:the_end": {
+      "type": "minecraft:the_end",
+      "generator": {
+        "type": "minecraft:noise",
+        "settings": "minecraft:end",
+        "biome_source": {
+          "type": "minecraft:the_end"
+        }
+      }
+    }
+  }
+}
