@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " XG",
+    " S ",
+    "S  "
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "G": {
+      "item": "arcanum:medium_magestone"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "arcanum:netherite_staff",
+    "count": 1,
+    "components": {
+      "arcanum:gem_size": 2
+    }
+  }
+}

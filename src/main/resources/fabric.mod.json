@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "arcanum",
+  "version": "${version}",
+  "name": "Arcanum: Магия и посохи",
+  "description": "Магокамень, посохи, 7 школ магии с деревом прокачки (клавиша R), катсцены первого каста и новые мобы шахт.",
+  "authors": ["You"],
+  "license": "MIT",
+  "environment": "*",
+  "icon": "assets/arcanum/icon.png",
+  "entrypoints": {
+    "main": ["com.arcanum.Arcanum"],
+    "client": ["com.arcanum.client.ArcanumClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

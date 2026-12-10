@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " XG",
+    " S ",
+    "S  "
+  ],
+  "key": {
+    "X": {
+      "tag": "minecraft:stone_crafting_materials"
+    },
+    "G": {
+      "item": "arcanum:large_magestone"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "arcanum:stone_staff",
+    "count": 1,
+    "components": {
+      "arcanum:gem_size": 3
+    }
+  }
+}

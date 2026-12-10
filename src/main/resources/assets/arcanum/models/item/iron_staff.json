@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "arcanum:item/iron_staff"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "arcanum:gem": 2
+      },
+      "model": "arcanum:item/iron_staff_2"
+    },
+    {
+      "predicate": {
+        "arcanum:gem": 3
+      },
+      "model": "arcanum:item/iron_staff_3"
+    }
+  ]
+}

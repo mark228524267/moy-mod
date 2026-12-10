@@ -1,0 +1,225 @@
+package com.arcanum.magic;
+
+import com.arcanum.Arcanum;
+import com.arcanum.StaffItem;
+import com.arcanum.mob.MineMob;
+import com.arcanum.net.CutscenePayload;
+import com.arcanum.net.SyncPayload;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.attribute.EntityAttribute;
+import net.minecraft.entity.attribute.EntityAttributeInstance;
+import net.minecraft.entity.attribute.EntityAttributeModifier;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.SwordItem;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
+
+import java.util.LinkedHashMap;
+
+/** Вся серверная логика магии: касты, прокачка, мана, характеристики, очки за убийства, катсцены. */
+public final class MagicManager {
+	/** Через сколько тиков после старта катсцены срабатывает заклинание. */
+	public static final int CUTSCENE_CAST_AT = 62;
+	/** Полная длительность катсцены (должна совпадать с клиентом). */
+	public static final int CUTSCENE_LEN = 92;
+
+	public static void init() {
+		Spells.init();
+		Skills.init();
+
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.player));
+
+		ServerTickEvents.END_SERVER_TICK.register(MagicManager::tick);
+
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			if (!(source.getAttacker() instanceof ServerPlayerEntity sp)) return;
+			if (!(entity instanceof MobEntity mob)) return;
+			PlayerMagic m = data(sp);
+			double mult = 1 + 0.1 * m.level("wisdom");
+			if (mob instanceof MineMob) mult *= 2;
+			int gain = Math.max(1, (int) Math.ceil(mob.getMaxHealth() / 6.0 * mult));
+			m.points += gain;
+			markDirty(sp);
+			sp.sendMessage(Text.literal("+" + gain + " очк. прокачки").formatted(Formatting.GOLD), true);
+			sync(sp);
+		});
+	}
+
+	// ---------- данные ----------
+	public static PlayerMagic data(ServerPlayerEntity p) {
+		MinecraftServer server = p.getServer();
+		PlayerMagic m = MagicState.get(server).players.computeIfAbsent(p.getUuid(), k -> new PlayerMagic());
+		if (m.mana < 0) m.mana = maxMana(m);
+		return m;
+	}
+
+	private static void markDirty(ServerPlayerEntity p) {
+		MagicState.get(p.getServer()).markDirty();
+	}
+
+	public static int maxMana(PlayerMagic m) { return 50 + 20 * m.level("mana"); }
+
+	private static ItemStack findStaff(ServerPlayerEntity p) {
+		if (p.getMainHandStack().getItem() instanceof StaffItem) return p.getMainHandStack();
+		if (p.getOffHandStack().getItem() instanceof StaffItem) return p.getOffHandStack();
+		return ItemStack.EMPTY;
+	}
+
+	private static void msg(ServerPlayerEntity p, String s) {
+		p.sendMessage(Text.literal(s).formatted(Formatting.RED), true);
+	}
+
+	// ---------- тик ----------
+	private static void tick(MinecraftServer server) {
+		int t = server.getTicks();
+		for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
+			PlayerMagic m = data(p);
+			double max = maxMana(m);
+			double regen = (2.0 + 0.6 * m.level("focus")) / 20.0;
+			if (m.mana < max) m.mana = Math.min(max, m.mana + regen);
+			if (t % 10 == 0) {
+				applyStats(p, m);
+				sync(p);
+			}
+		}
+	}
+
+	private static void applyStats(ServerPlayerEntity p, PlayerMagic m) {
+		mod(p, EntityAttributes.GENERIC_MAX_HEALTH, "vitality", 2.0 * m.level("vitality"), EntityAttributeModifier.Operation.ADD_VALUE);
+		mod(p, EntityAttributes.GENERIC_ATTACK_DAMAGE, "strength", 0.5 * m.level("strength"), EntityAttributeModifier.Operation.ADD_VALUE);
+		mod(p, EntityAttributes.GENERIC_ARMOR, "toughness", 1.0 * m.level("armor"), EntityAttributeModifier.Operation.ADD_VALUE);
+		mod(p, EntityAttributes.GENERIC_MOVEMENT_SPEED, "agility", 0.03 * m.level("agility"), EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		boolean sword = p.getMainHandStack().getItem() instanceof SwordItem;
+		mod(p, EntityAttributes.GENERIC_ATTACK_DAMAGE, "sword", sword ? 0.07 * m.level("sword") : 0, EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		mod(p, EntityAttributes.GENERIC_ATTACK_SPEED, "sword_speed", sword ? 0.02 * m.level("sword") : 0, EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
+	}
+
+	private static void mod(ServerPlayerEntity p, RegistryEntry<EntityAttribute> attr, String name, double v,
+							EntityAttributeModifier.Operation op) {
+		EntityAttributeInstance inst = p.getAttributeInstance(attr);
+		if (inst == null) return;
+		Identifier id = Arcanum.id(name);
+		EntityAttributeModifier cur = inst.getModifier(id);
+		if (v == 0) {
+			if (cur != null) inst.removeModifier(id);
+			return;
+		}
+		if (cur != null && Math.abs(cur.value() - v) < 1.0E-9) return;
+		inst.overwritePersistentModifier(new EntityAttributeModifier(id, v, op));
+	}
+
+	// ---------- синхронизация ----------
+	public static void sync(ServerPlayerEntity p) {
+		PlayerMagic m = data(p);
+		long now = p.getServerWorld().getTime();
+		int[] cd = new int[4];
+		for (int i = 0; i < 4; i++) {
+			Long until = m.slots[i].isEmpty() ? null : m.cd.get(m.slots[i]);
+			cd[i] = until == null ? 0 : (int) Math.max(0, until - now);
+		}
+		ServerPlayNetworking.send(p, new SyncPayload(m.points, (int) m.mana, maxMana(m),
+				new LinkedHashMap<>(m.lvl), m.slots.clone(), cd));
+	}
+
+	// ---------- прокачка ----------
+	public static void learn(ServerPlayerEntity p, String id) {
+		Skill s = Skills.BY_ID.get(id);
+		if (s == null) return;
+		PlayerMagic m = data(p);
+		int cur = m.level(id);
+		if (cur >= s.max()) { msg(p, "Максимальный уровень"); return; }
+		if (s.parent() != null && m.level(s.parent()) < 1) { msg(p, "Сначала изучите предыдущий навык ветки"); return; }
+		int price = s.priceFor(cur);
+		if (m.points < price) { msg(p, "Нужно очков: " + price); return; }
+		m.points -= price;
+		m.lvl.put(id, cur + 1);
+		if (s.spell() != null && cur == 0) {
+			for (int i = 0; i < 4; i++) {
+				if (m.slots[i].isEmpty()) { m.slots[i] = id; break; }
+			}
+		}
+		markDirty(p);
+		applyStats(p, m);
+		p.sendMessage(Text.literal(s.name() + " — уровень " + (cur + 1)).formatted(Formatting.GREEN), true);
+		sync(p);
+	}
+
+	public static void bind(ServerPlayerEntity p, String id, int slot) {
+		if (slot < 0 || slot > 3) return;
+		PlayerMagic m = data(p);
+		if (id.isEmpty()) {
+			m.slots[slot] = "";
+		} else {
+			Spell sp = Spells.BY_ID.get(id);
+			if (sp == null || m.level(id) < 1) return;
+			for (int i = 0; i < 4; i++) if (m.slots[i].equals(id)) m.slots[i] = "";
+			m.slots[slot] = id;
+		}
+		markDirty(p);
+		sync(p);
+	}
+
+	// ---------- касты ----------
+	public static void cast(ServerPlayerEntity p, int slot) {
+		if (slot < 0 || slot > 3) return;
+		PlayerMagic m = data(p);
+		long now = p.getServerWorld().getTime();
+		if (now < m.busyUntil) return;
+		String id = m.slots[slot];
+		if (id.isEmpty()) { msg(p, "Слот " + (slot + 1) + " пуст — привяжите заклинание в меню (R)"); return; }
+		Spell sp = Spells.BY_ID.get(id);
+		int skill = m.level(id);
+		if (sp == null || skill < 1) { msg(p, "Заклинание не изучено"); return; }
+		Long until = m.cd.get(id);
+		if (until != null && until > now) {
+			msg(p, "Перезарядка: " + String.format("%.1f", (until - now) / 20.0) + " с");
+			return;
+		}
+		ItemStack staff = findStaff(p);
+		int cap = staff.isEmpty() ? 1 : StaffItem.levelCap(staff);
+		int lvl = Math.min(skill, cap);
+		double cost = sp.mana() * (1 + 0.15 * (lvl - 1));
+		if (m.mana < cost) { msg(p, "Недостаточно маны (" + (int) cost + ")"); return; }
+		m.mana -= cost;
+		double cdMul = Math.max(0.3, 1 - 0.04 * m.level("haste")) * (1 - 0.05 * (lvl - 1));
+		m.cd.put(id, now + (long) (sp.cooldown() * cdMul));
+
+		Ctx c = new Ctx(p, p.getServerWorld(), lvl, StaffItem.power(staff), 1 + 0.08 * m.level(sp.school().masteryId()));
+		if (m.seen.add(id)) {
+			// Первый каст: катсцена, защита игрока и каст в кульминации.
+			markDirty(p);
+			m.busyUntil = now + CUTSCENE_LEN;
+			p.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, CUTSCENE_LEN + 20, 4, false, false, false));
+			p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, CUTSCENE_LEN, 7, false, false, false));
+			ServerPlayNetworking.send(p, new CutscenePayload(id));
+			Tasks.later(CUTSCENE_CAST_AT, () -> {
+				if (c.live()) run(c, sp);
+			});
+		} else {
+			run(c, sp);
+		}
+		sync(p);
+	}
+
+	private static void run(Ctx c, Spell sp) {
+		Fx.sound(c.w, c.p.getPos(), sp.school().sound(), 0.9f, 1.0f);
+		Fx.particles(c.w, sp.school().particle(), c.p.getPos().add(0, 1, 0), 15, 0.5, 0.05);
+		try {
+			sp.fn().cast(c);
+		} catch (Throwable t) {
+			t.printStackTrace();
+		}
+	}
+}
