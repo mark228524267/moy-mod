@@ -16,10 +16,10 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.item.ModelPredicateProviderRegistry;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.item.ModelPredicateProviderRegistry;
 import org.lwjgl.glfw.GLFW;
 
 public class ArcanumClient implements ClientModInitializer {
@@ -73,24 +73,12 @@ public class ArcanumClient implements ClientModInitializer {
 			ModelPredicateProviderRegistry.register(staff, Arcanum.id("gem"), (stack, world, entity, seed) -> (float) StaffItem.gem(stack));
 		}
 
-		for (var st : ModEntities.MOBS) {
-			if (st.id().equals("hellhound")) {
-				EntityRendererRegistry.register(ModEntities.MOB_TYPES.get("hellhound"), HellhoundRenderer::new);
-				continue;
-			}
-			float sc = switch (st.id()) { case "golem_guardian" -> 1.5f; case "orc" -> 1.25f; case "goblin" -> 0.85f;
-				case "cyclops" -> 1.75f; case "minotaur" -> 1.3f; case "hydra" -> 2.0f; default -> 1.0f; };
-			float wd = switch (st.id()) { case "golem_guardian" -> 1.3f; case "cyclops" -> 1.35f; case "minotaur" -> 1.1f; case "hydra" -> 1.25f; case "orc" -> 1.1f; default -> 1.0f; };
-			EntityRendererRegistry.register(ModEntities.MOB_TYPES.get(st.id()), ctx -> new HumanoidRenderer<>(ctx, st.id(), sc, wd));
-		}
+		ClientModels.register();
 		EntityRendererRegistry.register(ModEntities.DUNGEON_BOSS, ctx -> new HumanoidRenderer<>(ctx, "boss", 1.5f));
 		for (String role : ModEntities.NPC_IDS) {
 			EntityRendererRegistry.register(ModEntities.NPCS.get(role), ctx -> new HumanoidRenderer<>(ctx, role, 1.0f));
 		}
-		EntityRendererRegistry.register(ModEntities.TARANTULA, TarantulaRenderer::new);
-		EntityRendererRegistry.register(ModEntities.SLIME, GelSlimeRenderer::new);
 		EntityRendererRegistry.register(ModEntities.STONE_MINER, StoneMinerRenderer::new);
-		EntityRendererRegistry.register(ModEntities.CRYSTAL_SPIDER, CrystalSpiderRenderer::new);
 		EntityRendererRegistry.register(ModEntities.MINE_WRAITH, MineWraithRenderer::new);
 	}
 }
