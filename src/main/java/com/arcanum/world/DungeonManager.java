@@ -201,15 +201,25 @@ public final class DungeonManager {
 	}
 
 	private static List<String> pool(int f) {
-		List<String> p = new ArrayList<>(List.of("goblin", "ghoul", "bandit"));
-		if (f > 10) p.addAll(List.of("orc", "cultist", "skeleton_knight"));
-		if (f > 25) p.addAll(List.of("orc", "skeleton_knight", "cultist", "dark_knight"));
-		if (f > 50) p.addAll(List.of("dark_knight", "dark_knight", "golem_guardian"));
-		if (f > 80) p.addAll(List.of("golem_guardian", "dark_knight"));
+		List<String> p = new ArrayList<>(List.of("goblin", "ghoul", "bandit", "gel_slime", "tarantula", "hellhound"));
+		if (f > 10) p.addAll(List.of("orc", "cultist", "skeleton_knight", "skeleton_knight", "minotaur"));
+		if (f > 25) p.addAll(List.of("orc", "skeleton_knight", "cultist", "dark_knight", "minotaur", "hellhound", "tarantula"));
+		if (f > 40) p.addAll(List.of("cyclops", "golem_guardian"));
+		if (f > 50) p.addAll(List.of("dark_knight", "dark_knight", "golem_guardian", "cyclops", "hydra"));
+		if (f > 80) p.addAll(List.of("golem_guardian", "dark_knight", "hydra", "cyclops"));
 		return p;
 	}
 
 	private static void spawnMob(ServerWorld w, String id, double x, double y, double z, int f) {
+		if (id.equals("tarantula") || id.equals("gel_slime")) {
+			net.minecraft.entity.mob.MobEntity e = id.equals("tarantula") ? ModEntities.TARANTULA.create(w) : ModEntities.SLIME.create(w);
+			if (e == null) return;
+			e.refreshPositionAndAngles(x, y, z, w.random.nextFloat() * 360f, 0);
+			e.initialize(w, w.getLocalDifficulty(e.getBlockPos()), SpawnReason.STRUCTURE, null);
+			e.setPersistent();
+			w.spawnEntity(e);
+			return;
+		}
 		EntityType<DungeonMob> t = ModEntities.MOB_TYPES.get(id);
 		if (t == null) return;
 		DungeonMob m = t.create(w);
@@ -251,7 +261,7 @@ public final class DungeonManager {
 		MinecraftServer server = p.getServer();
 		switch (mode) {
 			case GATE -> {
-				int best = -1; double bd = 60 * 60;
+				int best = -1; double bd = 40 * 40;
 				for (int i = 0; i < Cities.COUNT; i++) {
 					double dx = Cities.GATE[i][0] - pos.getX(), dz = Cities.GATE[i][1] - pos.getZ();
 					if (dx * dx + dz * dz < bd) { bd = dx * dx + dz * dz; best = i; }
@@ -270,8 +280,9 @@ public final class DungeonManager {
 					ServerWorld ow = server.getOverworld();
 					int gx = Cities.GATE[d][0], gz = Cities.GATE[d][1];
 					ow.getChunk(gx >> 4, gz >> 4);
-					int y = ow.getTopY(Heightmap.Type.MOTION_BLOCKING, gx + 3, gz);
-					p.teleport(ow, gx + 3.5, y, gz + 0.5, p.getYaw(), 0);
+					ow.getChunk(gx >> 4, (gz + 18) >> 4);
+					int y = ow.getTopY(Heightmap.Type.MOTION_BLOCKING, gx, gz + 18);
+					p.teleport(ow, gx + 0.5, y, gz + 18.5, 0, 0);
 				} else {
 					ServerWorld dw = server.getWorld(KEY);
 					Layout L = Layout.of(d, f - 1);

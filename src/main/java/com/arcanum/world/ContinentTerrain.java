@@ -6,9 +6,9 @@ package com.arcanum.world;
  */
 public final class ContinentTerrain {
 	public static final int SEA = 63;
-	public static final double RADIUS = 2300.0;
+	public static final double RADIUS = 4300.0;
 	/** Карта охватывает квадрат [-MAP_HALF, MAP_HALF] по x и z. */
-	public static final int MAP_HALF = 3000;
+	public static final int MAP_HALF = 5400;
 
 	public static final int OCEAN_DEEP = 0, OCEAN = 1, BEACH = 2, PLAINS = 3, FOREST = 4, TAIGA = 5, DESERT = 6, SWAMP = 7, MOUNTAINS = 8;
 

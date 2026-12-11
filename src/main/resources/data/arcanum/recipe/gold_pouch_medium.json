@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "IPI",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:gold_ingot"
+    },
+    "P": {
+      "item": "arcanum:gold_pouch_small"
+    }
+  },
+  "result": {
+    "id": "arcanum:gold_pouch_medium",
+    "count": 1
+  }
+}

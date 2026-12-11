@@ -48,6 +48,12 @@ public final class MagicManager {
 				handler.player.giveItemStack(new ItemStack(com.arcanum.ModItems.STAFFS[0]));
 				markDirty(handler.player);
 			}
+			// открыть все рецепты мода в зелёной книге (придёт уведомление «новые рецепты»)
+			java.util.List<net.minecraft.recipe.RecipeEntry<?>> mine = new java.util.ArrayList<>();
+			for (net.minecraft.recipe.RecipeEntry<?> re : server.getRecipeManager().values()) {
+				if (re.id().getNamespace().equals(Arcanum.ID)) mine.add(re);
+			}
+			handler.player.unlockRecipes(mine);
 			sync(handler.player);
 		});
 
@@ -158,7 +164,7 @@ public final class MagicManager {
 			Long until = m.slots[i].isEmpty() ? null : m.cd.get(m.slots[i]);
 			cd[i] = until == null ? 0 : (int) Math.max(0, until - now);
 		}
-		ServerPlayNetworking.send(p, new SyncPayload(m.points, (int) m.mana, maxMana(p, m), m.gold, com.arcanum.magic.Quests.describe(m),
+		ServerPlayNetworking.send(p, new SyncPayload(p.isCreative() ? 99999 : m.points, (int) m.mana, maxMana(p, m), m.gold, com.arcanum.magic.Quests.describe(m),
 				new LinkedHashMap<>(m.lvl), m.slots.clone(), cd));
 	}
 
@@ -170,7 +176,12 @@ public final class MagicManager {
 		int cur = m.level(id);
 		if (cur >= s.max()) { msg(p, "Максимальный уровень"); return; }
 		if (s.parent() != null && m.level(s.parent()) < 1) { msg(p, "Сначала изучите предыдущий навык ветки"); return; }
-		int price = s.priceFor(cur);
+		if (s.group().equals(School.LIGHTNING.name()) && !Skills.lightningOpen(m::level)) {
+			msg(p, "Электричество откроется, когда мастерство другой школы достигнет 5 уровня");
+			return;
+		}
+		boolean cr = p.isCreative();
+		int price = cr ? 0 : s.priceFor(cur);
 		if (m.points < price) { msg(p, "Нужно очков: " + price); return; }
 		m.points -= price;
 		m.lvl.put(id, cur + 1);
@@ -219,9 +230,9 @@ public final class MagicManager {
 		ItemStack staff = findStaff(p);
 		int cap = staff.isEmpty() ? 1 : StaffItem.levelCap(staff);
 		int lvl = Math.min(skill, cap);
-		double cost = sp.mana() * (1 + 0.15 * (lvl - 1));
-		if (m.mana < cost) { msg(p, "Недостаточно маны (" + (int) cost + ")"); return; }
-		m.mana -= cost;
+		double cost = sp.mana() * (1 + 0.28 * (lvl - 1));
+		if (m.mana < cost && !p.isCreative()) { msg(p, "Недостаточно маны (" + (int) cost + ")"); return; }
+		if (!p.isCreative()) m.mana -= cost;
 		double cdMul = Math.max(0.3, 1 - 0.04 * m.level("haste")) * (1 - 0.05 * (lvl - 1));
 		m.cd.put(id, now + (long) (sp.cooldown() * cdMul));
 

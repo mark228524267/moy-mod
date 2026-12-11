@@ -26,6 +26,18 @@ public class MapScreen extends Screen {
 		int x0 = (width - s) / 2, y0 = (height - s) / 2;
 		ctx.drawTexture(TEX, x0, y0, s, s, 0f, 0f, 512, 512, 512, 512);
 
+		// дороги
+		for (double[][] pl : com.arcanum.world.Roads.LINES) {
+			for (int k = 0; k + 1 < pl.length; k++) {
+				double ax = pl[k][0], az = pl[k][1], bx = pl[k + 1][0], bz = pl[k + 1][1];
+				int steps = Math.max(1, (int) (Math.hypot(bx - ax, bz - az) / 40));
+				for (int q = 0; q <= steps; q++) {
+					double t = q / (double) steps;
+					int rx = sx(s, x0, ax + (bx - ax) * t), ry = sx(s, y0, az + (bz - az) * t);
+					ctx.fill(rx, ry, rx + 1, ry + 1, 0xFF7A4A22);
+				}
+			}
+		}
 		String hover = null;
 		for (int i = 0; i < Cities.COUNT; i++) {
 			int cx = sx(s, x0, Cities.CITY[i][0]), cy = sx(s, y0, Cities.CITY[i][1]);
@@ -47,7 +59,7 @@ public class MapScreen extends Screen {
 			ctx.drawBorder(px - 4, py - 4, 8, 8, BROWN);
 			ctx.drawText(textRenderer, "Вы здесь", px + 7, py - 4, 0xFF8A1010, false);
 		}
-		ctx.drawText(textRenderer, "■ город   + вход в подземелье", x0 + 16, y0 + s - 22, BROWN, false);
+		ctx.drawText(textRenderer, "■ город   + вход в подземелье   ··· дорога", x0 + 16, y0 + s - 22, BROWN, false);
 		if (hover != null) ctx.drawTooltip(textRenderer, Text.literal(hover), mx, my);
 	}
 }

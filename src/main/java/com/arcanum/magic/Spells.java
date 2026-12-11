@@ -72,19 +72,19 @@ public final class Spells {
 
 	// ---------- ВОДА ----------
 	private static void waterBolt(Ctx c) {
-		Vec3d s = c.p.getEyePos(), d = Fx.look(c), e = Fx.blockEnd(c, s, d, 28);
-		Vec3d from = s.add(d.multiply(0.8)).subtract(0, 0.2, 0);
-		Fx.beam(c.w, Fx.dust(0x3FA7FF, 1.3f), from, e, 0.35);
-		Fx.beam(c.w, ParticleTypes.BUBBLE, from, e, 0.9);
-		for (LivingEntity t : Fx.line(c, s, e, 1.2, c.lvl >= 3)) {
-			Fx.hurt(c, t, c.dmg(6));
-			t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40 + 20 * c.lvl, 1), c.p);
-			t.extinguish();
-			if (c.empowered()) Fx.push(t, d.multiply(0.8));
-			Fx.particles(c.w, ParticleTypes.SPLASH, t.getPos().add(0, t.getHeight() / 2, 0), 20, 0.3, 0.1);
-		}
-		Fx.particles(c.w, ParticleTypes.SPLASH, e, 25, 0.3, 0.2);
+		Vec3d d = Fx.look(c), from = c.p.getEyePos().add(d.multiply(1.0)).subtract(0, 0.25, 0);
 		Fx.sound(c.w, c.p.getPos(), "entity.player.splash.high_speed", 0.8f, 1.2f);
+		Fx.missile(c, from, d, 1.6, 22, 1.1, ParticleTypes.BUBBLE, 0x3FA7FF, 1.8f, end -> {
+			for (LivingEntity t : Fx.enemiesNear(c, end, 1.8 + 0.3 * c.lvl)) {
+				Fx.hurt(c, t, c.dmg(6));
+				t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 40 + 20 * c.lvl, 1), c.p);
+				t.extinguish();
+				if (c.empowered()) Fx.push(t, d.multiply(0.8));
+			}
+			Fx.particles(c.w, ParticleTypes.SPLASH, end, 40, 0.5, 0.25);
+			Fx.particles(c.w, ParticleTypes.BUBBLE_POP, end, 15, 0.4, 0.1);
+			Fx.sound(c.w, end, "entity.player.splash", 0.9f, 1.3f);
+		});
 	}
 
 	private static void healingRain(Ctx c) {
@@ -181,22 +181,21 @@ public final class Spells {
 
 	// ---------- ОГОНЬ ----------
 	private static void fireball(Ctx c) {
-		Vec3d s = c.p.getEyePos(), d = Fx.look(c), end = Fx.aim(c, 36);
-		Vec3d from = s.add(d.multiply(0.8));
-		Fx.beam(c.w, ParticleTypes.FLAME, from, end, 0.5);
-		Fx.beam(c.w, ParticleTypes.SMOKE, from, end, 1.0);
+		Vec3d d = Fx.look(c), from = c.p.getEyePos().add(d.multiply(1.0)).subtract(0, 0.25, 0);
 		double r = 3 + 0.5 * c.lvl;
-		for (LivingEntity t : Fx.enemiesNear(c, end, r)) {
-			Fx.hurt(c, t, c.dmg(9));
-			t.setOnFireFor(4 + 2 * c.lvl);
-			Fx.push(t, t.getPos().subtract(end).normalize().multiply(0.5).add(0, 0.25, 0));
-		}
-		Fx.particles(c.w, ParticleTypes.EXPLOSION, end, 1, 0, 0);
-		Fx.particles(c.w, ParticleTypes.FLAME, end, 40, 0.8, 0.15);
-		Fx.particles(c.w, ParticleTypes.LAVA, end, 10, 0.6, 0);
-		if (c.empowered()) Fx.ring(c.w, ParticleTypes.FLAME, end.add(0, 0.3, 0), r, 40);
 		Fx.sound(c.w, c.p.getPos(), "item.firecharge.use", 1.0f, 0.9f);
-		Fx.sound(c.w, end, "entity.generic.explode", 1.0f, 1.1f);
+		Fx.missile(c, from, d, 1.1, 40, 1.4, ParticleTypes.FLAME, 0xFF6A10, 2.6f, end -> {
+			for (LivingEntity t : Fx.enemiesNear(c, end, r)) {
+				Fx.hurt(c, t, c.dmg(9));
+				t.setOnFireFor(4 + 2 * c.lvl);
+				Fx.push(t, t.getPos().subtract(end).normalize().multiply(0.5).add(0, 0.25, 0));
+			}
+			Fx.particles(c.w, ParticleTypes.EXPLOSION, end, 1, 0, 0);
+			Fx.particles(c.w, ParticleTypes.FLAME, end, 60, 0.9, 0.2);
+			Fx.particles(c.w, ParticleTypes.LAVA, end, 14, 0.7, 0);
+			Fx.ring(c.w, ParticleTypes.FLAME, end.add(0, 0.3, 0), r, 40);
+			Fx.sound(c.w, end, "entity.generic.explode", 1.0f, 1.1f);
+		});
 	}
 
 	private static void flameRing(Ctx c) {
@@ -306,17 +305,17 @@ public final class Spells {
 
 	// ---------- ТЬМА ----------
 	private static void shadowBolt(Ctx c) {
-		Vec3d s = c.p.getEyePos(), d = Fx.look(c), e = Fx.blockEnd(c, s, d, 26);
-		Vec3d from = s.add(d.multiply(0.8)).subtract(0, 0.2, 0);
-		Fx.beam(c.w, ParticleTypes.SQUID_INK, from, e, 0.5);
-		Fx.beam(c.w, Fx.dust(0x8B3CC4, 1.2f), from, e, 0.4);
-		for (LivingEntity t : Fx.line(c, s, e, 1.2, c.lvl >= 3)) {
-			Fx.hurt(c, t, c.dmg(8));
-			t.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 60 + 20 * c.lvl, c.lvl >= 3 ? 1 : 0), c.p);
-			t.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 100, 0), c.p);
-			Fx.particles(c.w, ParticleTypes.SOUL, t.getPos().add(0, t.getHeight() / 2, 0), 10, 0.3, 0.05);
-		}
+		Vec3d d = Fx.look(c), from = c.p.getEyePos().add(d.multiply(1.0)).subtract(0, 0.25, 0);
 		Fx.sound(c.w, c.p.getPos(), "entity.wither.shoot", 0.7f, 1.4f);
+		Fx.missile(c, from, d, 1.3, 30, 1.2, ParticleTypes.SQUID_INK, 0x8B3CC4, 2.2f, end -> {
+			for (LivingEntity t : Fx.enemiesNear(c, end, 2.0)) {
+				Fx.hurt(c, t, c.dmg(8));
+				t.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 60 + 20 * c.lvl, c.lvl >= 3 ? 1 : 0), c.p);
+				t.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 100, 0), c.p);
+			}
+			Fx.particles(c.w, ParticleTypes.SOUL, end, 25, 0.5, 0.08);
+			Fx.particles(c.w, ParticleTypes.SQUID_INK, end, 25, 0.5, 0.1);
+		});
 	}
 
 	private static void lifeDrain(Ctx c) {

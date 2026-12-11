@@ -27,7 +27,7 @@ def fbm(x, z, seed, octv):
         s += amp * vnoise(x * f, z * f, seed + i * 131); norm += amp; amp *= 0.5; f *= 2.0
     return s / norm
 
-SEA = 63; RADIUS = 2300.0; MAP_HALF = 3000
+SEA = 63; RADIUS = 4300.0; MAP_HALF = 5400
 def shape(x, z):
     wx = x + 380.0 * fbm(x / 900.0, z / 900.0, 11, 3)
     wz = z + 380.0 * fbm(x / 900.0 + 50.5, z / 900.0 + 50.5, 12, 3)
@@ -72,7 +72,7 @@ cities = []
 for i in range(7):
     best, bd = None, -1
     for _ in range(600):
-        a = rng.random() * math.tau; r = math.sqrt(rng.random()) * 1900
+        a = rng.random() * math.tau; r = math.sqrt(rng.random()) * 3500
         x, z = int(math.cos(a) * r), int(math.sin(a) * r)
         if not buildable(x, z): continue
         # площадка 70х70 должна быть ровной и сухой

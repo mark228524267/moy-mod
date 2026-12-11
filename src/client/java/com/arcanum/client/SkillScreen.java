@@ -129,6 +129,11 @@ public class SkillScreen extends Screen {
 			if (ny + bs > treeTop && ny < treeBottom) btns.add(new Btn(nx, Math.max(ny, treeTop), bs, bs, () -> selected = fs));
 		}
 		ctx.disableScissor();
+		if (group.equals(School.LIGHTNING.name()) && !Skills.lightningOpen(ClientState::level)) {
+			String lock = "Заблокировано: мастерство любой другой школы должно быть 5 ур.";
+			ctx.fill(x0 + 2, treeTop, x0 + pw - 2, treeTop + 14, 0xDD400000);
+			ctx.drawCenteredTextWithShadow(textRenderer, lock, x0 + pw / 2, treeTop + 3, 0xFFFF9090);
+		}
 		if (maxRow > 2) ctx.drawText(textRenderer, "колёсико мыши — прокрутка", x0 + pw - 6 - textRenderer.getWidth("колёсико мыши — прокрутка"), treeBottom - 10, 0xFF666677, false);
 
 		// панель описания

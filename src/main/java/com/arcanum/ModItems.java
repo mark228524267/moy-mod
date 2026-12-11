@@ -26,6 +26,11 @@ public final class ModItems {
 	public static final Item MINE_WRAITH_EGG = reg("mine_wraith_spawn_egg",
 			new SpawnEggItem(ModEntities.MINE_WRAITH, 0x2A1E46, 0x7CF7FF, new Item.Settings()));
 
+	public static final Item TARANTULA_EGG = reg("tarantula_spawn_egg",
+			new SpawnEggItem(ModEntities.TARANTULA, 0x3A2A1E, 0x9A6A30, new Item.Settings()));
+	public static final Item SLIME_EGG = reg("gel_slime_spawn_egg",
+			new SpawnEggItem(ModEntities.SLIME, 0x7FC8FF, 0x3A78C8, new Item.Settings()));
+
 	public static final Item ELIXIR_SMALL = reg("mana_elixir_small", new MagicConsumables.ManaElixir(60, new Item.Settings().maxCount(16)));
 	public static final Item ELIXIR_MEDIUM = reg("mana_elixir_medium", new MagicConsumables.ManaElixir(150, new Item.Settings().maxCount(16).rarity(Rarity.UNCOMMON)));
 	public static final Item ELIXIR_LARGE = reg("mana_elixir_large", new MagicConsumables.ManaElixir(320, new Item.Settings().maxCount(16).rarity(Rarity.RARE)));
@@ -71,6 +76,8 @@ public final class ModItems {
 						e.add(STONE_MINER_EGG);
 						e.add(CRYSTAL_SPIDER_EGG);
 						e.add(MINE_WRAITH_EGG);
+						e.add(TARANTULA_EGG);
+						e.add(SLIME_EGG);
 					}).build());
 
 	static {

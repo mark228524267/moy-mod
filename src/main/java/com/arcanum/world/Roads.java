@@ -11,7 +11,7 @@ import java.util.List;
 
 /** Дороги между городами (каждый город соединён с двумя ближайшими) и от города к входу в подземелье. */
 public final class Roads {
-	private static final List<double[][]> LINES = new ArrayList<>();
+	public static final List<double[][]> LINES = new ArrayList<>();
 
 	static {
 		boolean[][] done = new boolean[Cities.COUNT][Cities.COUNT];
@@ -77,7 +77,18 @@ public final class Roads {
 				for (double[][] s : near) best = Math.min(best, segDist(x + 0.5, z + 0.5, s[0], s[1]));
 				if (best > 1.7) continue;
 				int y = ContinentTerrain.height(x, z);
-				if (y < ContinentTerrain.SEA + 1 || y > 110) continue;
+				if (y > 110) continue;
+				if (y < ContinentTerrain.SEA + 1) {
+					// мост через воду: настил на уровне моря + перила
+					if (ContinentTerrain.shape(x, z) < -0.3) continue;
+					int by = ContinentTerrain.SEA + 1;
+					for (int dy = 1; dy <= 4; dy++) chunk.setBlockState(m.set(x, by + dy, z), Blocks.AIR.getDefaultState(), false);
+					chunk.setBlockState(m.set(x, by, z), (((x + z) & 3) == 0 ? Blocks.SPRUCE_PLANKS : Blocks.OAK_PLANKS).getDefaultState(), false);
+					if (best > 1.0) chunk.setBlockState(m.set(x, by + 1, z), Blocks.OAK_FENCE.getDefaultState(), false);
+					if (((x ^ z) & 7) == 0) for (int dy = 1; dy < 6 && by - dy > y; dy++) chunk.setBlockState(m.set(x, by - dy, z), Blocks.OAK_LOG.getDefaultState(), false);
+					changed = true;
+					continue;
+				}
 				BlockState top = chunk.getBlockState(m.set(x, y, z));
 				if (!(top.isOf(Blocks.GRASS_BLOCK) || top.isOf(Blocks.DIRT) || top.isOf(Blocks.SAND) || top.isOf(Blocks.COARSE_DIRT) || top.isOf(Blocks.DIRT_PATH))) continue;
 				for (int dy = 1; dy <= 4; dy++) {

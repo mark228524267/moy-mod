@@ -15,10 +15,13 @@ public final class Skills {
 			List<Spell> sp = Spells.of(sc);
 			for (Spell x : sp) {
 				int tier = x.index() / 5, col = x.index() % 5;
-				String parent = tier == 0 ? null : sp.get(x.index() - 5).id();
+				int ci = x.index();
+				// одно стартовое заклинание, дальше дерево ветвится: 0 → (1,2) → (3,4) и вниз по колонкам
+				int pi = ci == 0 ? -1 : tier > 0 ? ci - 5 : (col == 1 || col == 2) ? 0 : col == 3 ? 1 : 2;
+				String parent = pi < 0 ? null : sp.get(pi).id();
 				add(new Skill(x.id(), sc.name(), x.name(), x.desc(), 4, tier + 1, parent, col, tier, x));
 			}
-			add(new Skill(sc.masteryId(), sc.name(), "Мастерство: " + sc.ru, "+8% к силе всех заклинаний школы за уровень.", 5, 2, null, 5, 0, null));
+			add(new Skill(sc.masteryId(), sc.name(), "Мастерство: " + sc.ru, "+8% к силе всех заклинаний школы за уровень.", 5, 6, null, 5, 0, null));
 		}
 		stat("sword", "Владение мечом", "+7% урона и +2% скорости атаки с мечом в руке за уровень.", 10, 0, 0);
 		stat("strength", "Сила", "+0.5 к урону в ближнем бою за уровень.", 10, 1, 0);
@@ -33,6 +36,14 @@ public final class Skills {
 
 	private static void stat(String id, String name, String desc, int max, int col, int row) {
 		add(new Skill(id, STATS, name, desc, max, 1, null, col, row, null));
+	}
+
+	/** Электричество открывается, когда мастерство любой другой школы достигло 5 уровня. */
+	public static boolean lightningOpen(java.util.function.Function<String, Integer> lvl) {
+		for (School s : School.values()) {
+			if (s != School.LIGHTNING && lvl.apply(s.masteryId()) >= 5) return true;
+		}
+		return false;
 	}
 
 	public static List<Skill> group(String g) {

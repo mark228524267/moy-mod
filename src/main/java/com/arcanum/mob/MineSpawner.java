@@ -51,7 +51,7 @@ public final class MineSpawner {
 
 	private static EntityType<?> pick(net.minecraft.util.math.random.Random r) {
 		int n = r.nextInt(100);
-		return n < 45 ? ModEntities.STONE_MINER : n < 80 ? ModEntities.CRYSTAL_SPIDER : ModEntities.MINE_WRAITH;
+		return n < 35 ? ModEntities.STONE_MINER : n < 60 ? ModEntities.CRYSTAL_SPIDER : n < 80 ? ModEntities.TARANTULA : ModEntities.MINE_WRAITH;
 	}
 
 	private static void tick(ServerWorld w) {

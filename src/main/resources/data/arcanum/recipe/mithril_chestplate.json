@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "XGX",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:diamond"
+    },
+    "G": {
+      "item": "arcanum:medium_magestone"
+    }
+  },
+  "result": {
+    "id": "arcanum:mithril_chestplate",
+    "count": 1
+  }
+}

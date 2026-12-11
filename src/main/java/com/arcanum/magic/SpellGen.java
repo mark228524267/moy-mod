@@ -75,6 +75,7 @@ final class SpellGen {
 			case "ORB" -> new double[]{12, 50, 9, 3, 0};
 			case "PULL" -> new double[]{16, 140, 6, 5, 0};
 			case "LAUNCH" -> new double[]{12, 90, 5, 4, 0};
+			case "WALL" -> new double[]{16, 160, 0, 3, 0};
 			default -> new double[]{10, 60, 5, 4, 0};
 		};
 	}
@@ -99,6 +100,7 @@ final class SpellGen {
 			case "ORB" -> "Медленный шар летит вперёд и взрывается при столкновении.";
 			case "PULL" -> "Втягивает врагов в точку прицела и бьёт их.";
 			case "LAUNCH" -> "Подбрасывает врагов вверх.";
+			case "WALL" -> "Поднимает стену из камня перед вами: преграда для врагов, исчезает через время.";
 			default -> "";
 		};
 	}
@@ -112,7 +114,7 @@ final class SpellGen {
 		P p = new P(sc, tier, dmg, r, n, d[idx % d.length], bf[idx % bf.length], bf[(idx + 1) % bf.length]);
 		int mana = (int) Math.round(b[0] * (1 + 0.30 * tier));
 		int cd = (int) Math.round(b[1] * (1 + 0.05 * tier));
-		boolean fx = !arch.equals("BUFF") && !arch.equals("HEAL") && !arch.equals("BLINK") && !arch.equals("DASH");
+		boolean fx = !arch.equals("WALL") && !arch.equals("BUFF") && !arch.equals("HEAL") && !arch.equals("BLINK") && !arch.equals("DASH");
 		String desc = descOf(arch) + (fx && !arch.equals("DRAIN") && !arch.equals("LAUNCH")
 				? " Эффект: " + RU.getOrDefault(p.eff, p.eff) + "." : "");
 		if (arch.equals("BUFF")) desc += " (" + RU.getOrDefault(p.b1, p.b1) + ", " + RU.getOrDefault(p.b2, p.b2) + ")";
@@ -140,6 +142,7 @@ final class SpellGen {
 			case "ORB" -> orb(c, p);
 			case "PULL" -> pull(c, p);
 			case "LAUNCH" -> launch(c, p);
+			case "WALL" -> wall(c, p);
 			default -> { }
 		}
 	}
@@ -409,6 +412,39 @@ final class SpellGen {
 		sfx(c, p, o, 0.8f);
 	}
 
+	private static void wall(Ctx c, P p) {
+		Vec3d f = Fx.flat(Fx.look(c));
+		Vec3d side = new Vec3d(-f.z, 0, f.x);
+		Vec3d base = c.p.getPos().add(f.multiply(3.0));
+		int half = 2 + c.lvl, hgt = 3 + c.lvl / 2;
+		net.minecraft.block.BlockState st = (p.sc == School.EARTH ? net.minecraft.block.Blocks.STONE_BRICKS
+				: p.sc == School.WATER ? net.minecraft.block.Blocks.PACKED_ICE : p.sc == School.FIRE ? net.minecraft.block.Blocks.MAGMA_BLOCK
+				: net.minecraft.block.Blocks.STONE).getDefaultState();
+		List<net.minecraft.util.math.BlockPos> placed = new ArrayList<>();
+		for (int i = -half; i <= half; i++) {
+			Vec3d col = base.add(side.multiply(i));
+			net.minecraft.util.math.BlockPos g = net.minecraft.util.math.BlockPos.ofFloored(Fx.ground(c.w, col.add(0, 1, 0)));
+			final int delay = Math.abs(i);
+			for (int y = 0; y < hgt; y++) {
+				final net.minecraft.util.math.BlockPos bp = g.up(y);
+				Tasks.later(1 + delay * 2 + y, () -> {
+					if (c.w.getBlockState(bp).isAir()) {
+						c.w.setBlockState(bp, st);
+						placed.add(bp);
+						Fx.particles(c.w, ParticleTypes.POOF, Vec3d.ofCenter(bp), 4, 0.3, 0.02);
+					}
+				});
+			}
+		}
+		Tasks.later(160 + 40 * c.lvl, () -> {
+			for (net.minecraft.util.math.BlockPos bp : placed) {
+				if (c.w.getBlockState(bp).isOf(st.getBlock())) c.w.setBlockState(bp, net.minecraft.block.Blocks.AIR.getDefaultState());
+				Fx.particles(c.w, ParticleTypes.POOF, Vec3d.ofCenter(bp), 3, 0.3, 0.02);
+			}
+		});
+		Fx.sound(c.w, base, "block.stone.place", 1.0f, 0.6f);
+	}
+
 	private static void orb(Ctx c, P p) {
 		Vec3d d = Fx.look(c);
 		final Vec3d[] pos = {c.p.getEyePos().add(d.multiply(1.0)).subtract(0, 0.2, 0)};
@@ -426,7 +462,8 @@ final class SpellGen {
 			}
 			pos[0] = next;
 			Fx.particles(c.w, p.main(), next, 6, 0.15, 0.02);
-			Fx.particles(c.w, Fx.dust(p.sc.color, 1.6f), next, 4, 0.1, 0);
+			Fx.particles(c.w, Fx.dust(p.sc.color, 2.8f), next, 8, 0.2, 0);
+			Fx.particles(c.w, ParticleTypes.END_ROD, next, 2, 0.1, 0.01);
 		});
 		sfx(c, p, c.p.getPos(), 0.8f);
 	}

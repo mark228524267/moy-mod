@@ -159,6 +159,36 @@ public final class Fx {
 		if (e != null) t.addStatusEffect(new StatusEffectInstance(e, dur, amp), c.p);
 	}
 
+	/** Летящий снаряд: виден в полёте (яркое ядро, шлейф, вращающиеся искры), на попадании вызывает onHit(точка). */
+	public static void missile(Ctx c, Vec3d start, Vec3d dir, double speed, int maxSteps, double hitR,
+							   ParticleEffect trail, int rgb, float size, java.util.function.Consumer<Vec3d> onHit) {
+		final Vec3d[] pos = {start};
+		final boolean[] done = {false};
+		Vec3d d = dir.normalize();
+		Vec3d up = Math.abs(d.y) > 0.9 ? new Vec3d(1, 0, 0) : new Vec3d(0, 1, 0);
+		Vec3d a1 = d.crossProduct(up).normalize(), a2 = d.crossProduct(a1).normalize();
+		Tasks.repeat(maxSteps, 1, k -> {
+			if (done[0]) return;
+			Vec3d next = pos[0].add(d.multiply(speed));
+			Vec3d stop = blockEnd(c, pos[0], d, speed + 0.3);
+			boolean block = stop.distanceTo(pos[0]) < speed + 0.25;
+			boolean enemy = !enemiesNear(c, next, hitR).isEmpty();
+			if (block || enemy || k == maxSteps - 1) {
+				done[0] = true;
+				onHit.accept(block && !enemy ? stop : next);
+				return;
+			}
+			pos[0] = next;
+			c.w.spawnParticles(dust(rgb, size), next.x, next.y, next.z, 6, 0.12, 0.12, 0.12, 0);
+			c.w.spawnParticles(trail, next.x, next.y, next.z, 4, 0.12, 0.12, 0.12, 0.01);
+			for (int i = 0; i < 4; i++) {
+				double ang = k * 0.9 + i * Math.PI / 2;
+				Vec3d o = next.add(a1.multiply(Math.cos(ang) * 0.45)).add(a2.multiply(Math.sin(ang) * 0.45));
+				c.w.spawnParticles(trail, o.x, o.y, o.z, 1, 0, 0, 0, 0);
+			}
+		});
+	}
+
 	/** Поворот вектора вокруг оси Y на deg градусов. */
 	public static Vec3d rotY(Vec3d v, double deg) {
 		double a = Math.toRadians(deg), cs = Math.cos(a), sn = Math.sin(a);

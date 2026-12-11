@@ -20,6 +20,7 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.LocalDifficulty;
@@ -43,7 +44,37 @@ public class DungeonMob extends HostileEntity implements RangedAttackMob {
 				.add(EntityAttributes.GENERIC_FOLLOW_RANGE, 30);
 	}
 
-	private boolean ranged() { return kind().equals("cultist"); }
+	private boolean ranged() { return kind().equals("cultist") || kind().equals("hydra"); }
+
+	/** Скелет-рыцарь: перед ударом стучит мечом в щит (3 раза), потом бьёт. */
+	private int windup = 0;
+	private boolean armed = false;
+
+	@Override
+	protected void mobTick() {
+		super.mobTick();
+		if (!(getWorld() instanceof ServerWorld w)) return;
+		if (windup > 0) {
+			windup--;
+			getNavigation().stop();
+			if (windup == 20 || windup == 12 || windup == 4) {
+				swingHand(Hand.OFF_HAND);
+				Fx.sound(w, getPos(), "item.shield.block", 1.2f, 0.7f + (24 - windup) * 0.02f);
+				Vec3d f = getRotationVec(1.0f);
+				w.spawnParticles(ParticleTypes.CRIT, getX() + f.x * 0.7, getY() + 1.2, getZ() + f.z * 0.7, 8, 0.2, 0.2, 0.2, 0.2);
+			}
+			if (windup == 0) armed = true;
+		}
+		if (kind().equals("cyclops") && age % 90 == 0 && getTarget() != null && squaredDistanceTo(getTarget()) < 49) {
+			Fx.sound(w, getPos(), "entity.iron_golem.attack", 1.5f, 0.5f);
+			w.spawnParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.2, getZ(), 4, 2.0, 0.1, 2.0, 0);
+			for (PlayerEntity p : w.getEntitiesByClass(PlayerEntity.class, getBoundingBox().expand(5, 2, 5), e -> true)) {
+				p.damage(w.getDamageSources().mobAttack(this), (float) (getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * 0.6));
+				p.takeKnockback(1.0, getX() - p.getX(), getZ() - p.getZ());
+				p.velocityModified = true;
+			}
+		}
+	}
 
 	@Override
 	protected void initGoals() {
@@ -64,15 +95,28 @@ public class DungeonMob extends HostileEntity implements RangedAttackMob {
 		int steps = Math.max(1, (int) (d.length() / 0.5));
 		for (int i = 0; i < steps; i++) {
 			Vec3d p = a.add(d.multiply(i / (double) steps));
-			w.spawnParticles(ParticleTypes.WITCH, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0);
+			w.spawnParticles(kind().equals("hydra") ? ParticleTypes.FLAME : ParticleTypes.WITCH, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0);
 		}
+		if (kind().equals("hydra")) target.setOnFireFor(5);
 		target.damage(w.getDamageSources().indirectMagic(this, this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE));
 		Fx.sound(w, getPos(), Fx.snd("entity.evoker.cast_spell"), 0.7f, 1.3f);
 	}
 
 	@Override
 	public boolean tryAttack(Entity target) {
+		if (kind().equals("skeleton_knight")) {
+			if (windup > 0) return false;
+			if (!armed) { windup = 24; return false; }
+			armed = false;
+		}
 		boolean ok = super.tryAttack(target);
+		if (ok && target instanceof LivingEntity l2) {
+			if (kind().equals("hellhound")) l2.setOnFireFor(4);
+			if (kind().equals("minotaur")) {
+				l2.takeKnockback(1.4, getX() - l2.getX(), getZ() - l2.getZ());
+				l2.velocityModified = true;
+			}
+		}
 		if (ok && target instanceof LivingEntity l && kind().equals("ghoul")) {
 			var e = Fx.eff("hunger");
 			if (e != null) l.addStatusEffect(new StatusEffectInstance(e, 120, 1), this);
@@ -86,7 +130,9 @@ public class DungeonMob extends HostileEntity implements RangedAttackMob {
 		switch (kind()) {
 			case "bandit" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
 			case "orc" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
-			case "skeleton_knight" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
+			case "skeleton_knight" -> { equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD)); equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD)); }
+			case "minotaur" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
+			case "cyclops" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
 			case "dark_knight" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.NETHERITE_SWORD));
 			case "goblin" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.WOODEN_SWORD));
 			case "cultist" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
@@ -111,7 +157,7 @@ public class DungeonMob extends HostileEntity implements RangedAttackMob {
 
 	@Override
 	protected SoundEvent getAmbientSound() {
-		return Fx.snd(kind().equals("cultist") ? "entity.illusioner.ambient" : kind().equals("golem_guardian") ? "entity.iron_golem.step" : "entity.zombie.ambient");
+		return Fx.snd(kind().equals("cultist") ? "entity.illusioner.ambient" : kind().equals("golem_guardian") || kind().equals("cyclops") ? "entity.iron_golem.step" : "entity.zombie.ambient");
 	}
 	@Override
 	protected SoundEvent getHurtSound(DamageSource s) {

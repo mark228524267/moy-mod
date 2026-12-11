@@ -8,8 +8,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 25
@@ -28,7 +28,7 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Arcanum — сборка ${{ github.run_number }}
           files: ${{ env.PROJECT_DIR }}/build/libs/arcanum-1.0.0.jar
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: arcanum-jar
           path: ${{ env.PROJECT_DIR }}/build/libs/*.jar

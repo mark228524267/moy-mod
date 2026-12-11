@@ -29,7 +29,11 @@ public final class ModEntities {
 			new Stats("skeleton_knight", 40, 7, 0.26, 8, 0.2, 0.6f, 1.99f, 0xC9C9C0, 0x5A5A66, 8),
 			new Stats("cultist", 24, 6, 0.26, 0, 0.0, 0.6f, 1.95f, 0x4A1E6B, 0xB070E0, 6),
 			new Stats("dark_knight", 70, 11, 0.27, 12, 0.6, 0.7f, 2.0f, 0x1E1E26, 0x7A1A1A, 3),
-			new Stats("golem_guardian", 120, 16, 0.22, 10, 1.0, 1.1f, 2.8f, 0x7A7A7A, 0x30A0B0, 0)};
+			new Stats("golem_guardian", 120, 16, 0.22, 10, 1.0, 1.1f, 2.8f, 0x7A7A7A, 0x30A0B0, 0),
+			new Stats("cyclops", 170, 14, 0.23, 4, 0.8, 1.4f, 3.4f, 0x9A7A66, 0x3A2A22, 2),
+			new Stats("minotaur", 100, 12, 0.28, 6, 0.6, 0.9f, 2.6f, 0x4A2E1E, 0xE8DCC0, 3),
+			new Stats("hellhound", 38, 7, 0.38, 2, 0.1, 0.8f, 0.9f, 0x2A1A18, 0xFF7A18, 5),
+			new Stats("hydra", 230, 16, 0.22, 8, 1.0, 1.6f, 3.0f, 0x3A3A2E, 0xE06A18, 0)};
 
 	private static final Map<String, Stats> BY_ID = new HashMap<>();
 	public static final Map<String, EntityType<DungeonMob>> MOB_TYPES = new HashMap<>();
@@ -40,6 +44,11 @@ public final class ModEntities {
 			EntityType.Builder.create(CrystalSpiderEntity::new, SpawnGroup.MONSTER).dimensions(1.3f, 0.9f).maxTrackingRange(8));
 	public static final EntityType<MineWraithEntity> MINE_WRAITH = reg("mine_wraith",
 			EntityType.Builder.create(MineWraithEntity::new, SpawnGroup.MONSTER).dimensions(0.6f, 1.95f).maxTrackingRange(8));
+
+	public static final EntityType<TarantulaEntity> TARANTULA = reg("tarantula",
+			EntityType.Builder.create(TarantulaEntity::new, SpawnGroup.MONSTER).dimensions(1.8f, 1.1f).maxTrackingRange(8));
+	public static final EntityType<GelSlimeEntity> SLIME = reg("gel_slime",
+			EntityType.Builder.create(GelSlimeEntity::new, SpawnGroup.MONSTER).dimensions(2.04f, 2.04f).maxTrackingRange(8));
 
 	public static final EntityType<DungeonBossEntity> DUNGEON_BOSS = reg("dungeon_boss",
 			EntityType.Builder.create(DungeonBossEntity::new, SpawnGroup.MONSTER).dimensions(1.0f, 2.8f).maxTrackingRange(10));
@@ -68,6 +77,8 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(STONE_MINER, StoneMinerEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(CRYSTAL_SPIDER, CrystalSpiderEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(MINE_WRAITH, MineWraithEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(TARANTULA, TarantulaEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(SLIME, HostileEntity.createHostileAttributes());
 		for (Stats s : MOBS) {
 			EntityType<DungeonMob> t = MOB_TYPES.get(s.id());
 			FabricDefaultAttributeRegistry.register(t, DungeonMob.attrs(s));

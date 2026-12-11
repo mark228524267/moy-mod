@@ -36,7 +36,8 @@ public class ArcanumClient implements ClientModInitializer {
 		}
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			if (mc.player == null) return;
+			if (mc.player == null) { CutsceneClient.stop(mc); return; }
+			CutsceneClient.tick(mc);
 			while (OPEN.wasPressed()) {
 				if (mc.currentScreen == null) {
 					ClientPlayNetworking.send(new ActionPayload("sync", "", 0));
@@ -56,7 +57,7 @@ public class ArcanumClient implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(CutscenePayload.ID, (payload, context) -> {
 			var sp = Spells.BY_ID.get(payload.spellId());
-			if (sp != null) context.client().setScreen(new CutsceneScreen(sp));
+			if (sp != null) CutsceneClient.start(sp);
 		});
 		ClientPlayNetworking.registerGlobalReceiver(OpenScreenPayload.ID, (payload, context) -> {
 			MinecraftClient mc = context.client();
@@ -65,7 +66,7 @@ public class ArcanumClient implements ClientModInitializer {
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientState.reset());
 
-		HudRenderCallback.EVENT.register((ctx, tickCounter) -> Hud.render(ctx));
+		HudRenderCallback.EVENT.register((ctx, tickCounter) -> { Hud.render(ctx); CutsceneClient.render(ctx); });
 
 		// модель посоха зависит от размера магокамня
 		for (var staff : ModItems.STAFFS) {
@@ -73,13 +74,21 @@ public class ArcanumClient implements ClientModInitializer {
 		}
 
 		for (var st : ModEntities.MOBS) {
-			float sc = st.id().equals("golem_guardian") ? 1.4f : st.id().equals("orc") ? 1.1f : st.id().equals("goblin") ? 0.85f : 1.0f;
-			EntityRendererRegistry.register(ModEntities.MOB_TYPES.get(st.id()), ctx -> new HumanoidRenderer<>(ctx, st.id(), sc));
+			if (st.id().equals("hellhound")) {
+				EntityRendererRegistry.register(ModEntities.MOB_TYPES.get("hellhound"), HellhoundRenderer::new);
+				continue;
+			}
+			float sc = switch (st.id()) { case "golem_guardian" -> 1.5f; case "orc" -> 1.25f; case "goblin" -> 0.85f;
+				case "cyclops" -> 1.75f; case "minotaur" -> 1.3f; case "hydra" -> 2.0f; default -> 1.0f; };
+			float wd = switch (st.id()) { case "golem_guardian" -> 1.3f; case "cyclops" -> 1.35f; case "minotaur" -> 1.1f; case "hydra" -> 1.25f; case "orc" -> 1.1f; default -> 1.0f; };
+			EntityRendererRegistry.register(ModEntities.MOB_TYPES.get(st.id()), ctx -> new HumanoidRenderer<>(ctx, st.id(), sc, wd));
 		}
 		EntityRendererRegistry.register(ModEntities.DUNGEON_BOSS, ctx -> new HumanoidRenderer<>(ctx, "boss", 1.5f));
 		for (String role : ModEntities.NPC_IDS) {
 			EntityRendererRegistry.register(ModEntities.NPCS.get(role), ctx -> new HumanoidRenderer<>(ctx, role, 1.0f));
 		}
+		EntityRendererRegistry.register(ModEntities.TARANTULA, TarantulaRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SLIME, GelSlimeRenderer::new);
 		EntityRendererRegistry.register(ModEntities.STONE_MINER, StoneMinerRenderer::new);
 		EntityRendererRegistry.register(ModEntities.CRYSTAL_SPIDER, CrystalSpiderRenderer::new);
 		EntityRendererRegistry.register(ModEntities.MINE_WRAITH, MineWraithRenderer::new);

@@ -12,7 +12,7 @@ import net.minecraft.util.math.BlockPos;
 
 /** События мира: строительство городов и входов в подземелья рядом с игроком, дороги, стартовая точка. */
 public final class WorldEvents {
-	private static final int SPAWN_CITY = 5;
+	private static final int SPAWN_CITY = 0;
 
 	public static void init() {
 		ServerLifecycleEvents.SERVER_STARTED.register(WorldEvents::onStart);
@@ -29,8 +29,8 @@ public final class WorldEvents {
 		if (st.has("spawn")) return;
 		st.add("spawn");
 		if (!st.has("city" + SPAWN_CITY)) {
-			st.add("city" + SPAWN_CITY);
 			CityBuilder.build(ow, SPAWN_CITY);
+			st.add("city" + SPAWN_CITY);
 		}
 		int x = Cities.CITY[SPAWN_CITY][0], z = Cities.CITY[SPAWN_CITY][1] + 60;
 		ow.getChunk(x >> 4, z >> 4);
@@ -39,20 +39,18 @@ public final class WorldEvents {
 	}
 
 	private static void tick(MinecraftServer server) {
-		if (server.getTicks() % 60 != 0) return;
+		if (server.getTicks() % 20 != 0) return;
 		ServerWorld ow = server.getOverworld();
 		if (!ContinentGenerator.isContinent(ow)) return;
 		WorldState st = WorldState.get(server);
 		for (ServerPlayerEntity p : ow.getPlayers()) {
 			for (int i = 0; i < Cities.COUNT; i++) {
-				if (!st.has("city" + i) && d2(p, Cities.CITY[i]) < 160 * 160) {
-					st.add("city" + i);
+				if (!st.has("city" + i) && d2(p, Cities.CITY[i]) < 240 * 240) {
 					p.sendMessage(Text.literal("Впереди — " + Cities.NAME[i]).formatted(Formatting.GOLD), true);
-					try { CityBuilder.build(ow, i); } catch (Throwable t) { t.printStackTrace(); }
+					try { CityBuilder.build(ow, i); st.add("city" + i); } catch (Throwable t) { t.printStackTrace(); }
 				}
-				if (!st.has("gate" + i) && d2(p, Cities.GATE[i]) < 140 * 140) {
-					st.add("gate" + i);
-					try { GateBuilder.build(ow, i); } catch (Throwable t) { t.printStackTrace(); }
+				if (!st.has("gate" + i) && d2(p, Cities.GATE[i]) < 240 * 240) {
+					try { GateBuilder.build(ow, i); st.add("gate" + i); } catch (Throwable t) { t.printStackTrace(); }
 				}
 			}
 		}

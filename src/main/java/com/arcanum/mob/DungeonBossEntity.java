@@ -14,6 +14,9 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import com.arcanum.ModEntities;
 
 /** Босс этажа подземелья: сила растёт с номером этажа; периодически бьёт по площади. */
 public class DungeonBossEntity extends DungeonMob {
@@ -65,6 +68,84 @@ public class DungeonBossEntity extends DungeonMob {
 			}
 			w.spawnParticles(ParticleTypes.EXPLOSION, o.x, o.y + 0.5, o.z, 6, 2.5, 0.2, 2.5, 0);
 		}
+		if (getWorld() instanceof ServerWorld w2 && getTarget() != null) {
+			if (age % 160 == 80) skill(w2);
+			if (!enraged && getHealth() < getMaxHealth() * 0.5f) {
+				enraged = true;
+				set(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.36);
+				summon(w2, "goblin"); summon(w2, "bandit");
+				w2.spawnParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + 2.5, getZ(), 20, 1, 0.5, 1, 0);
+			}
+		}
+	}
+
+	private boolean enraged = false;
+
+	/** Умение босса зависит от подземелья: у каждого из 7 своё. Раз в ~8 секунд. */
+	private void skill(ServerWorld w) {
+		Vec3d o = getPos();
+		var near = w.getEntitiesByClass(PlayerEntity.class, getBoundingBox().expand(14), e -> e.isAlive() && !e.isSpectator());
+		float dmg = (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+		switch (dungeon % 7) {
+			case 0 -> { // Склеп: призывает скелетов-рыцарей
+				for (int i = 0; i < 2 + floor / 30; i++) summon(w, "skeleton_knight");
+				w.spawnParticles(ParticleTypes.SOUL, o.x, o.y + 1, o.z, 40, 1.5, 1, 1.5, 0.05);
+			}
+			case 1 -> { // Шахты: огненное кольцо
+				for (PlayerEntity p : near) if (p.squaredDistanceTo(this) < 100) { p.setOnFireFor(5); p.damage(w.getDamageSources().mobAttack(this), dmg * 0.6f); }
+				for (int i = 0; i < 48; i++) { double a = i * Math.PI / 24; w.spawnParticles(ParticleTypes.FLAME, o.x + Math.cos(a) * 9, o.y + 0.3, o.z + Math.sin(a) * 9, 2, 0.1, 0.3, 0.1, 0.02); }
+			}
+			case 2 -> { // Башня: молния в игрока
+				for (PlayerEntity p : near) {
+					p.damage(w.getDamageSources().mobAttack(this), dmg * 1.1f);
+					for (int y = 0; y < 14; y++) w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + y, p.getZ(), 6, 0.15, 0.3, 0.15, 0.1);
+				}
+			}
+			case 3 -> { // Катакомбы: втягивает во тьму
+				for (PlayerEntity p : near) {
+					Vec3d v = o.subtract(p.getPos()).normalize().multiply(1.2);
+					p.setVelocity(v.x, 0.3, v.z); p.velocityModified = true;
+					p.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 80, 0));
+					p.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 100, 0));
+				}
+				w.spawnParticles(ParticleTypes.SQUID_INK, o.x, o.y + 1, o.z, 60, 2, 1, 2, 0.05);
+			}
+			case 4 -> { // Чрево дракона: огненное дыхание конусом
+				Vec3d f = getRotationVec(1.0f);
+				for (int i = 1; i < 14; i++) w.spawnParticles(ParticleTypes.FLAME, o.x + f.x * i, o.y + 1.5, o.z + f.z * i, 8, i * 0.07, 0.3, i * 0.07, 0.02);
+				for (PlayerEntity p : near) {
+					Vec3d to = p.getPos().subtract(o);
+					if (to.lengthSquared() < 196 && to.normalize().dotProduct(new Vec3d(f.x, 0, f.z).normalize()) > 0.6) { p.setOnFireFor(6); p.damage(w.getDamageSources().mobAttack(this), dmg); }
+				}
+			}
+			case 5 -> { // Обитель рыцарей: рывок на цель
+				if (getTarget() != null) {
+					Vec3d v = getTarget().getPos().subtract(o).normalize().multiply(1.6);
+					setVelocity(v.x, 0.3, v.z); velocityModified = true;
+					w.spawnParticles(ParticleTypes.CRIT, o.x, o.y + 1, o.z, 30, 0.5, 0.5, 0.5, 0.3);
+				}
+			}
+			default -> { // Бездна: иссушающая аура
+				for (PlayerEntity p : near) {
+					p.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 120, 1));
+					p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 1));
+				}
+				w.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, o.x, o.y + 1, o.z, 50, 3, 1, 3, 0.03);
+			}
+		}
+		com.arcanum.magic.Fx.sound(w, o, "entity.wither.spawn", 0.8f, 1.4f);
+	}
+
+	private void summon(ServerWorld w, String id) {
+		var t = ModEntities.MOB_TYPES.get(id);
+		if (t == null) return;
+		DungeonMob m = t.create(w);
+		if (m == null) return;
+		m.refreshPositionAndAngles(getX() + w.random.nextInt(7) - 3, getY(), getZ() + w.random.nextInt(7) - 3, 0, 0);
+		m.initialize(w, w.getLocalDifficulty(m.getBlockPos()), net.minecraft.entity.SpawnReason.MOB_SUMMONED, null);
+		m.scaleToFloor(Math.max(1, floor / 2));
+		m.setPersistent();
+		w.spawnEntity(m);
 	}
 
 	@Override

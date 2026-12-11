@@ -14,6 +14,13 @@ public class HumanoidRenderer<T extends MobEntity> extends BipedEntityRenderer<T
 	private final Identifier tex;
 	private final float scale;
 
+	private float wide = 1.0f;
+
+	public HumanoidRenderer(EntityRendererFactory.Context ctx, String texture, float scale, float wide) {
+		this(ctx, texture, scale);
+		this.wide = wide;
+	}
+
 	public HumanoidRenderer(EntityRendererFactory.Context ctx, String texture, float scale) {
 		super(ctx, new BipedEntityModel<>(ctx.getPart(EntityModelLayers.ZOMBIE)), 0.5f * scale);
 		this.tex = Arcanum.id("textures/entity/" + texture + ".png");
@@ -22,7 +29,7 @@ public class HumanoidRenderer<T extends MobEntity> extends BipedEntityRenderer<T
 
 	@Override
 	protected void scale(T e, MatrixStack m, float amount) {
-		m.scale(scale, scale, scale);
+		m.scale(scale * wide, scale, scale * wide);
 	}
 
 	@Override

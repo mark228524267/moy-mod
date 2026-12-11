@@ -77,5 +77,17 @@
   "item.arcanum.skeleton_knight_spawn_egg": "Skeleton Knight Spawn Egg",
   "item.arcanum.cultist_spawn_egg": "Cultist Spawn Egg",
   "item.arcanum.dark_knight_spawn_egg": "Dark Knight Spawn Egg",
-  "item.arcanum.golem_guardian_spawn_egg": "Guardian Golem Spawn Egg"
+  "item.arcanum.golem_guardian_spawn_egg": "Guardian Golem Spawn Egg",
+  "entity.arcanum.cyclops": "Cyclops",
+  "item.arcanum.cyclops_spawn_egg": "Spawn Cyclops",
+  "entity.arcanum.minotaur": "Minotaur",
+  "item.arcanum.minotaur_spawn_egg": "Spawn Minotaur",
+  "entity.arcanum.hellhound": "Hellhound",
+  "item.arcanum.hellhound_spawn_egg": "Spawn Hellhound",
+  "entity.arcanum.hydra": "Hydra",
+  "item.arcanum.hydra_spawn_egg": "Spawn Hydra",
+  "entity.arcanum.tarantula": "Tarantula",
+  "item.arcanum.tarantula_spawn_egg": "Spawn Tarantula",
+  "entity.arcanum.gel_slime": "Gel Slime",
+  "item.arcanum.gel_slime_spawn_egg": "Spawn Gel Slime"
 }

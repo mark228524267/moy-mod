@@ -3,7 +3,7 @@
 Подробная пошаговая инструкция для новичков — в файле **ИНСТРУКЦИЯ.md**.
 
 ## Сборка (кратко)
-Нужны Java 25 и интернет:  `./gradlew build`  (Windows: `gradlew.bat build`).
+Нужны JDK 21 или новее (CI собирает на 25) и интернет:  `./gradlew build`  (Windows: `gradlew.bat build`).
 Мод: `build/libs/arcanum-1.0.0.jar` (файл `-sources.jar` не нужен).
 Нужны **Fabric Loader ≥ 0.16** и **Fabric API** для 1.21.1.
 
