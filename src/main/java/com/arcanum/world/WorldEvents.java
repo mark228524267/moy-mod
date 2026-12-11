@@ -41,7 +41,7 @@ public final class WorldEvents {
 											p.teleport(ow, tx + 0.5, y, tz + 0.5, 0, 0);
 											ctx.getSource().sendFeedback(() -> Text.literal(kind.equals("city") ? Cities.NAME[i] : Cities.DUNGEON[i]), false);
 											return 1;
-										})));
+										}))));
 			}
 		});
 	}
