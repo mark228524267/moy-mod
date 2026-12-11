@@ -3,12 +3,12 @@ package com.arcanum.world;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.text.Text;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.MinecraftServer;
 
 /** События мира: строительство городов и входов в подземелья рядом с игроком, дороги, стартовая точка. */
 public final class WorldEvents {
@@ -25,6 +25,9 @@ public final class WorldEvents {
 	private static void onStart(MinecraftServer server) {
 		ServerWorld ow = server.getOverworld();
 		if (!ContinentGenerator.isContinent(ow)) return;
+		// мир заканчивается там, где заканчивается карта
+		ow.getWorldBorder().setCenter(0.0, 0.0);
+		ow.getWorldBorder().setSize(ContinentTerrain.MAP_HALF * 2.0);
 		WorldState st = WorldState.get(server);
 		if (st.has("spawn")) return;
 		st.add("spawn");

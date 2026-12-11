@@ -1,26 +1,25 @@
 package com.arcanum;
 
-import net.minecraft.block.Block;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.ArmorMaterial;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.ToolMaterial;
-import net.minecraft.recipe.Ingredient;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Rarity;
-
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.ArmorMaterial;
+import net.minecraft.item.Item;
+import net.minecraft.item.Items;
+import net.minecraft.util.Rarity;
+import net.minecraft.item.SwordItem;
+import net.minecraft.item.ToolMaterial;
+import net.minecraft.recipe.Ingredient;
+import net.minecraft.block.Block;
+import net.minecraft.registry.Registry;
+import net.minecraft.util.Identifier;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.registry.tag.TagKey;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryKeys;
 
 /** Кастомные мечи (5 ступеней) и комплекты брони (3 ступени), продаются у кузнецов. */
 public final class ModGear {
@@ -75,7 +74,7 @@ public final class ModGear {
 		Tier[] tiers = Tier.values();
 		Rarity[] rar = {Rarity.UNCOMMON, Rarity.UNCOMMON, Rarity.RARE, Rarity.RARE, Rarity.EPIC};
 		for (int i = 0; i < 5; i++) {
-			SWORDS[i] = Registry.register(Registries.ITEM, Arcanum.id(SWORD_IDS[i]), new SwordItem(tiers[i],
+			SWORDS[i] = Registry.register(Registries.ITEM, Arcanum.id(SWORD_IDS[i]), new com.arcanum.gear.ArcanumSword(tiers[i], i,
 					new Item.Settings().rarity(rar[i]).attributeModifiers(SwordItem.createAttributeModifiers(tiers[i], 3, -2.4f))));
 		}
 		RegistryEntry<ArmorMaterial>[] mats = new RegistryEntry[]{
@@ -87,11 +86,11 @@ public final class ModGear {
 		for (int s = 0; s < 3; s++) {
 			for (int p = 0; p < 4; p++) {
 				ARMOR[s][p] = Registry.register(Registries.ITEM, Arcanum.id(SETS[s] + "_" + PIECES[p]),
-						new ArmorItem(mats[s], types[p], new Item.Settings().rarity(s == 2 ? Rarity.EPIC : s == 1 ? Rarity.RARE : Rarity.UNCOMMON)
+						new com.arcanum.gear.ArcanumArmor(mats[s], types[p], s, new Item.Settings().rarity(s == 2 ? Rarity.EPIC : s == 1 ? Rarity.RARE : Rarity.UNCOMMON)
 								.maxDamage(types[p].getMaxDamage(factor[s]))));
 			}
 		}
 	}
 
-	public static void init() {}
+	public static void init() { com.arcanum.gear.GearEffects.init(); }
 }
