@@ -9,12 +9,11 @@ import net.minecraft.entity.mob.MobEntity;
 /** Подключает модели мобов, нарисованные по присланным фото. */
 public final class ClientModels {
 	public static void register() {
+		// Регистрируем рендерер для каждого моба из ModEntities.MOBS.
+		// Ранее bandit, ghoul и cultist пропускались, из-за чего
+		// при их появлении клиент падал с NullPointerException.
 		for (ModEntities.Stats st : ModEntities.MOBS) {
-			switch (st.id()) {
-				case "goblin", "orc", "cyclops", "minotaur", "hellhound", "skeleton_knight", "dark_knight", "golem_guardian", "hydra" ->
-						reg(ModEntities.MOB_TYPES.get(st.id()), st.id(), st.w() * 0.6f);
-				default -> {}
-			}
+			reg(ModEntities.MOB_TYPES.get(st.id()), st.id(), st.w() * 0.6f);
 		}
 		reg(ModEntities.TARANTULA, "tarantula", 1.1f);
 		reg(ModEntities.CRYSTAL_SPIDER, "crystal_spider", 0.7f);
