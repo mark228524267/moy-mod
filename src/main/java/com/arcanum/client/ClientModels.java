@@ -13,7 +13,11 @@ public final class ClientModels {
 			switch (st.id()) {
 				case "goblin", "orc", "cyclops", "minotaur", "hellhound", "skeleton_knight", "dark_knight", "golem_guardian", "hydra" ->
 						reg(ModEntities.MOB_TYPES.get(st.id()), st.id(), st.w() * 0.6f);
-				default -> {}
+				default -> {
+					// bandit, ghoul, cultist: раньше рендерера не было -> NPE и вылет игры. Используем гуманоидный рендерер с их текстурами.
+					EntityRendererRegistry.register(ModEntities.MOB_TYPES.get(st.id()),
+							ctx -> new HumanoidRenderer<>(ctx, st.id(), 1.0f));
+				}
 			}
 		}
 		reg(ModEntities.TARANTULA, "tarantula", 1.1f);
