@@ -3,11 +3,12 @@
   "id": "arcanum",
   "version": "${version}",
   "name": "Arcanum: Магия и посохи",
-  "description": "Магокамень, посохи, 7 школ магии с деревом прокачки (клавиша R), катсцены первого каста и новые мобы шахт.",
+  "description": "Магокамень, посохи, 7 школ магии и магия кругов, три материка с городами и королями, подземелья на 100 этажей, катсцены первого каста.",
   "authors": ["You"],
   "license": "MIT",
   "environment": "*",
   "icon": "assets/arcanum/icon.png",
+  "mixins": [{ "config": "arcanum.mixins.json", "environment": "client" }],
   "entrypoints": {
     "main": ["com.arcanum.Arcanum"],
     "client": ["com.arcanum.client.ArcanumClient"]

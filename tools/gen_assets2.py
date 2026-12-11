@@ -119,7 +119,7 @@ for n, (a, b) in {"dungeon_gate": ((170, 80, 255), (90, 40, 160)), "dungeon_down
     w(f"{D}/loot_table/blocks/{n}.json", {"type": "minecraft:block", "pools": [], "random_sequence": f"arcanum:blocks/{n}"})
 
 # ---------------- гуманоиды: мобы и жители ----------------
-def humanoid(name, skin, hair, shirt, pants, eyes, accent=None, hat=None, mouth=(60, 30, 30), lower_face=None, trim=None):
+def humanoid(name, skin, hair, shirt, pants, eyes, accent=None, hat=None, mouth=(60, 30, 30), lower_face=None, trim=None, friendly=False):
     im = Image.new("RGBA", (64, 64), (0, 0, 0, 0)); px = im.load()
     def box(x1, y1, x2, y2, c, amp=10):
         for y in range(y1, y2):
@@ -134,8 +134,19 @@ def humanoid(name, skin, hair, shirt, pants, eyes, accent=None, hat=None, mouth=
     box(40, 16, 56, 32, shirt); box(32, 48, 48, 64, shirt)
     box(40, 26, 56, 32, skin); box(32, 58, 48, 64, skin)
     d = ImageDraw.Draw(im)
-    d.rectangle([9, 11, 10, 12], fill=eyes + (255,)); d.rectangle([13, 11, 14, 12], fill=eyes + (255,))
-    d.rectangle([10, 14, 13, 14], fill=mouth + (255,))
+    if friendly:
+        # дружелюбное лицо: белки глаз со зрачками, брови, нос, улыбка и румянец
+        dk = hair if hair else (60, 45, 35)
+        d.rectangle([9, 11, 10, 11], fill=(250, 250, 250, 255)); d.point((10, 11), fill=(40, 90, 140, 255)); d.point((9, 11), fill=(250, 250, 250, 255))
+        d.rectangle([13, 11, 14, 11], fill=(250, 250, 250, 255)); d.point((13, 11), fill=(40, 90, 140, 255))
+        d.point((10, 11), fill=(40, 90, 140, 255)); d.point((13, 11), fill=(40, 90, 140, 255))
+        d.rectangle([9, 10, 10, 10], fill=sh(dk, 0.8) + (255,)); d.rectangle([13, 10, 14, 10], fill=sh(dk, 0.8) + (255,))
+        d.point((11, 12), fill=sh(skin, 0.82) + (255,)); d.point((12, 12), fill=sh(skin, 0.82) + (255,))
+        d.point((9, 13), fill=(235, 150, 140, 255)); d.point((14, 13), fill=(235, 150, 140, 255))
+        d.point((10, 14), fill=(150, 70, 70, 255)); d.point((13, 14), fill=(150, 70, 70, 255)); d.rectangle([11, 14, 12, 14], fill=(170, 80, 80, 255))
+    else:
+        d.rectangle([9, 11, 10, 12], fill=eyes + (255,)); d.rectangle([13, 11, 14, 12], fill=eyes + (255,))
+        d.rectangle([10, 14, 13, 14], fill=mouth + (255,))
     if lower_face: d.rectangle([8, 13, 15, 15], fill=lower_face + (255,))
     if accent: d.rectangle([2, 2, 3, 3], fill=accent + (255,))
     if hat:
@@ -166,11 +177,11 @@ humanoid("cultist", (190, 160, 150), None, (75, 32, 105), (52, 22, 78), (200, 13
 humanoid("dark_knight", (22, 22, 28), None, (38, 38, 48), (30, 30, 40), (255, 60, 40), hat=((32, 32, 42), "helmet"), trim=(150, 30, 30), mouth=(22, 22, 28))
 humanoid("golem_guardian", (125, 130, 135), None, (118, 123, 128), (100, 105, 110), (60, 210, 230), trim=(70, 75, 80), mouth=(70, 75, 80))
 humanoid("boss", (205, 205, 195), None, (115, 22, 42), (80, 18, 30), (255, 150, 30), hat=((225, 185, 55), "crown"), trim=(225, 185, 55), mouth=(60, 30, 30))
-humanoid("citizen", (215, 172, 132), (92, 62, 36), (150, 112, 72), (82, 62, 46), (50, 35, 25))
-humanoid("smith", (200, 155, 115), (40, 30, 25), (95, 95, 102), (62, 52, 46), (50, 35, 25), trim=(110, 75, 45), lower_face=(55, 40, 30))
-humanoid("merchant", (210, 165, 125), (110, 80, 45), (62, 122, 72), (70, 55, 42), (50, 35, 25), trim=(225, 185, 55), hat=((105, 70, 40), "cap"))
-humanoid("king", (215, 170, 130), (170, 170, 170), (150, 28, 38), (110, 20, 30), (40, 60, 120), trim=(240, 240, 240), hat=((235, 195, 60), "crown"), lower_face=(200, 200, 200))
-humanoid("guard", (205, 160, 120), None, (140, 146, 156), (72, 78, 90), (40, 40, 40), hat=((150, 156, 168), "helmet"), trim=(90, 95, 105))
+humanoid("citizen", (215, 172, 132), (92, 62, 36), (150, 112, 72), (82, 62, 46), (50, 35, 25), friendly=True)
+humanoid("smith", (200, 155, 115), (40, 30, 25), (95, 95, 102), (62, 52, 46), (50, 35, 25), trim=(110, 75, 45), lower_face=(55, 40, 30), friendly=True)
+humanoid("merchant", (210, 165, 125), (110, 80, 45), (62, 122, 72), (70, 55, 42), (50, 35, 25), trim=(225, 185, 55), hat=((105, 70, 40), "cap"), friendly=True)
+humanoid("king", (215, 170, 130), (170, 170, 170), (150, 28, 38), (110, 20, 30), (40, 60, 120), trim=(240, 240, 240), hat=((235, 195, 60), "crown"), lower_face=(200, 200, 200), friendly=True)
+humanoid("guard", (205, 160, 120), None, (140, 146, 156), (72, 78, 90), (40, 40, 40), hat=((150, 156, 168), "helmet"), trim=(90, 95, 105), friendly=True)
 
 # ---------------- модели яиц, лут, язык ----------------
 MOBS = ["goblin", "bandit", "orc", "ghoul", "skeleton_knight", "cultist", "dark_knight", "golem_guardian"]

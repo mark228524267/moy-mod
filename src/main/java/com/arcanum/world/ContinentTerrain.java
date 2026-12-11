@@ -6,9 +6,10 @@ package com.arcanum.world;
  */
 public final class ContinentTerrain {
 	public static final int SEA = 63;
-	public static final double RADIUS = 4300.0;
+	/** Три материка: центр x, центр z, радиус. 0 — главный, 1 — западный, 2 — восточный. */
+	public static final double[][] CONT = {{0, 0, 5600}, {-12000, -1800, 4300}, {11800, 3200, 4100}};
 	/** Карта охватывает квадрат [-MAP_HALF, MAP_HALF] по x и z. */
-	public static final int MAP_HALF = 5400;
+	public static final int MAP_HALF = 18000;
 
 	public static final int OCEAN_DEEP = 0, OCEAN = 1, BEACH = 2, PLAINS = 3, FOREST = 4, TAIGA = 5, DESERT = 6, SWAMP = 7, MOUNTAINS = 8;
 
@@ -47,13 +48,30 @@ public final class ContinentTerrain {
 		return sum / norm;
 	}
 
-	/** > 0 — суша, <= 0 — море. */
+	/** > 0 — суша, <= 0 — море. Берётся лучший из трёх материков. */
 	public static double shape(double x, double z) {
-		double wx = x + 380.0 * fbm(x / 900.0, z / 900.0, 11, 3);
-		double wz = z + 380.0 * fbm(x / 900.0 + 50.5, z / 900.0 + 50.5, 12, 3);
-		double d = Math.sqrt(wx * wx + wz * wz) / RADIUS;
-		double lobes = 0.30 * fbm(x / 1400.0, z / 1400.0, 13, 3);
-		return 1.0 - d + lobes;
+		double best = -0.9;
+		for (int i = 0; i < CONT.length; i++) {
+			double ox = x - CONT[i][0], oz = z - CONT[i][1];
+			if (Math.sqrt(ox * ox + oz * oz) / CONT[i][2] > 2.2) continue;
+			double wx = ox + 380.0 * fbm(x / 900.0, z / 900.0, 11 + i * 7, 3);
+			double wz = oz + 380.0 * fbm(x / 900.0 + 50.5, z / 900.0 + 50.5, 12 + i * 7, 3);
+			double d = Math.sqrt(wx * wx + wz * wz) / CONT[i][2];
+			double lobes = 0.30 * fbm(x / 1400.0, z / 1400.0, 13 + i * 7, 3);
+			best = Math.max(best, 1.0 - d + lobes);
+		}
+		return best;
+	}
+
+	/** Номер материка, которому принадлежит точка (ближайший по форме). */
+	public static int continentOf(double x, double z) {
+		int bi = 0; double bs = -9;
+		for (int i = 0; i < CONT.length; i++) {
+			double ox = x - CONT[i][0], oz = z - CONT[i][1];
+			double s = 1.0 - Math.sqrt(ox * ox + oz * oz) / CONT[i][2];
+			if (s > bs) { bs = s; bi = i; }
+		}
+		return bi;
 	}
 
 	public static int height(int x, int z) {

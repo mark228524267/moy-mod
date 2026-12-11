@@ -27,12 +27,20 @@ def fbm(x, z, seed, octv):
         s += amp * vnoise(x * f, z * f, seed + i * 131); norm += amp; amp *= 0.5; f *= 2.0
     return s / norm
 
-SEA = 63; RADIUS = 4300.0; MAP_HALF = 5400
+SEA = 63; MAP_HALF = 18000
+CONT = [(0, 0, 5600), (-12000, -1800, 4300), (11800, 3200, 4100)]
 def shape(x, z):
-    wx = x + 380.0 * fbm(x / 900.0, z / 900.0, 11, 3)
-    wz = z + 380.0 * fbm(x / 900.0 + 50.5, z / 900.0 + 50.5, 12, 3)
-    d = math.sqrt(wx * wx + wz * wz) / RADIUS
-    return 1.0 - d + 0.30 * fbm(x / 1400.0, z / 1400.0, 13, 3)
+    best = -0.9
+    for i, (cx0, cz0, R) in enumerate(CONT):
+        ox, oz = x - cx0, z - cz0
+        if math.sqrt(ox * ox + oz * oz) / R > 2.2: continue
+        wx = ox + 380.0 * fbm(x / 900.0, z / 900.0, 11 + i * 7, 3)
+        wz = oz + 380.0 * fbm(x / 900.0 + 50.5, z / 900.0 + 50.5, 12 + i * 7, 3)
+        d = math.sqrt(wx * wx + wz * wz) / R
+        best = max(best, 1.0 - d + 0.30 * fbm(x / 1400.0, z / 1400.0, 13 + i * 7, 3))
+    return best
+def continent_of(x, z):
+    return max(range(3), key=lambda i: 1.0 - math.hypot(x - CONT[i][0], z - CONT[i][1]) / CONT[i][2])
 def height(x, z):
     s = shape(x, z)
     if s <= 0:
@@ -66,50 +74,70 @@ if __name__ == "__main__" and os.environ.get("SELFTEST"):
 
 # ---------- города ----------
 rng = random.Random(20261211)
-CITY_NAMES = ["Златоград", "Железный Предел", "Серебряный Брод", "Вороний Утёс", "Дубрава", "Каменный Холм", "Рассветная Крепость"]
-DUNGEON_NAMES = ["Склеп Забытых Королей", "Шахты Безумного Гнома", "Башня Мёртвого Мага", "Катакомбы Теней", "Чрево Каменного Дракона", "Обитель Падших Рыцарей", "Бездна Рассвета"]
-cities = []
-for i in range(7):
-    best, bd = None, -1
-    for _ in range(600):
-        a = rng.random() * math.tau; r = math.sqrt(rng.random()) * 3500
-        x, z = int(math.cos(a) * r), int(math.sin(a) * r)
-        if not buildable(x, z): continue
-        # площадка 70х70 должна быть ровной и сухой
-        ok = True; hs = []
-        for dx in (-45, 0, 45):
-            for dz in (-45, 0, 45):
-                if not buildable(x + dx, z + dz): ok = False; break
-                hs.append(height(x + dx, z + dz))
-            if not ok: break
-        if not ok or max(hs) - min(hs) > 8: continue
-        d = min([math.hypot(x - c[0], z - c[1]) for c in cities] or [9999])
-        if d > bd: bd, best = d, (x, z)
-    assert best, "нет места для города"
-    cities.append(best)
+CITY_NAMES = ["Златоград", "Железный Предел", "Серебряный Брод", "Вороний Утёс", "Дубрава",
+              "Эльдорар", "Лунная Гавань", "Белый Оплот", "Тихая Заводь",
+              "Саргон", "Песчаный Венец", "Красный Предел"]
+DUNGEON_NAMES = ["Склеп Забытых Королей", "Шахты Безумного Гнома", "Башня Мёртвого Мага", "Катакомбы Теней", "Чрево Каменного Дракона",
+                 "Обитель Падших Рыцарей", "Бездна Рассвета", "Храм Ледяного Червя", "Гнездо Гидры",
+                 "Гробница Песков", "Кузница Демонов", "Тюрьма Древних"]
+PLAN = [(0, 5), (1, 4), (2, 3)]   # материк, число городов (первый — столица)
+WALL_CAP, WALL_CITY = 135, 80
+def site_ok(x, z, reach):
+    hs = []
+    for dx in (-reach, 0, reach):
+        for dz in (-reach, 0, reach):
+            if not buildable(x + dx, z + dz): return False
+            hs.append(height(x + dx, z + dz))
+    return max(hs) - min(hs) <= 9
+cities, cont, capital, wall = [], [], [], []
+for (ci, n) in PLAN:
+    ccx, ccz, R = CONT[ci]
+    for k in range(n):
+        cap = (k == 0)
+        reach = int((WALL_CAP if cap else WALL_CITY) * 0.7)
+        best, bd = None, -1
+        for _ in range(3000):
+            a = rng.random() * math.tau
+            r = math.sqrt(rng.random()) * R * (0.35 if cap else 0.7)
+            x, z = int(ccx + math.cos(a) * r), int(ccz + math.sin(a) * r)
+            if continent_of(x, z) != ci or not site_ok(x, z, reach): continue
+            others = [math.hypot(x - c[0], z - c[1]) for c, cc in zip(cities, cont) if cc == ci]
+            d = min(others or [9999])
+            if d < 700: continue
+            if cap:
+                best = (x, z); break
+            if d > bd: bd, best = d, (x, z)
+        assert best, "нет места для города"
+        cities.append(best); cont.append(ci); capital.append(cap); wall.append(WALL_CAP if cap else WALL_CITY)
 dungeons = []
-for (x, z) in cities:
-    for _ in range(400):
-        a = rng.random() * math.tau; r = 170 + rng.random() * 90
+for i, (x, z) in enumerate(cities):
+    for _ in range(800):
+        a = rng.random() * math.tau; r = (wall[i] + 150) + rng.random() * 90
         dx, dz = int(x + math.cos(a) * r), int(z + math.sin(a) * r)
-        if buildable(dx, dz) and all(math.hypot(dx - c[0], dz - c[1]) > 140 for c in cities if c != (x, z)):
+        if buildable(dx, dz) and site_ok(dx, dz, 30) and all(math.hypot(dx - c[0], dz - c[1]) > wall[j] + 140 for j, c in enumerate(cities) if j != i):
             dungeons.append((dx, dz)); break
     else:
         raise SystemExit("нет места для подземелья")
 print("cities", cities); print("dungeons", dungeons)
-print("min dist", min(math.hypot(a[0]-b[0], a[1]-b[1]) for i, a in enumerate(cities) for b in cities[i+1:]))
 
-jv = ["package com.arcanum.world;", "", "/** Сгенерировано tools/gen_world.py: 7 городов и вход в подземелье рядом с каждым. */", "public final class Cities {",
-      "\tpublic static final int COUNT = 7;",
-      "\tpublic static final String[] NAME = {%s};" % ", ".join('"%s"' % n for n in CITY_NAMES),
-      "\tpublic static final String[] DUNGEON = {%s};" % ", ".join('"%s"' % n for n in DUNGEON_NAMES),
-      "\tpublic static final int[][] CITY = {%s};" % ", ".join("{%d, %d}" % c for c in cities),
-      "\tpublic static final int[][] GATE = {%s};" % ", ".join("{%d, %d}" % c for c in dungeons),
+def arr(items): return ", ".join(items)
+jv = ["package com.arcanum.world;", "", "/** Сгенерировано tools/gen_world.py: 3 материка, 12 городов (по одной столице на материк) и вход в подземелье у каждого. */", "public final class Cities {",
+      "\tpublic static final int COUNT = %d;" % len(cities),
+      "\tpublic static final String[] NAME = {%s};" % arr('"%s"' % n for n in CITY_NAMES),
+      "\tpublic static final String[] DUNGEON = {%s};" % arr('"%s"' % n for n in DUNGEON_NAMES),
+      "\tpublic static final int[][] CITY = {%s};" % arr("{%d, %d}" % c for c in cities),
+      "\tpublic static final int[][] GATE = {%s};" % arr("{%d, %d}" % c for c in dungeons),
+      "\t/** Материк города: 0 — главный, 1 — западный, 2 — восточный. */",
+      "\tpublic static final int[] CONT = {%s};" % arr(str(c) for c in cont),
+      "\t/** Столица материка (только в ней живёт король и стоит замок). */",
+      "\tpublic static final boolean[] CAPITAL = {%s};" % arr("true" if c else "false" for c in capital),
+      "\t/** Радиус городской стены. */",
+      "\tpublic static final int[] WALL = {%s};" % arr(str(w) for w in wall),
       "}", ""]
 open(os.path.join(ROOT, "src/main/java/com/arcanum/world/Cities.java"), "w", encoding="utf-8").write("\n".join(jv))
 
 # ---------- пергаментная карта ----------
-N = 512
+N = 768
 rnd2 = random.Random(5)
 def wpos(px, py): return (px / N * 2 - 1) * MAP_HALF, (py / N * 2 - 1) * MAP_HALF
 land = [[shape(*wpos(px, py)) > 0 for px in range(N)] for py in range(N)]

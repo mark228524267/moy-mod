@@ -24,7 +24,7 @@ public class MapScreen extends Screen {
 		ctx.fill(0, 0, width, height, 0xB0000000);
 		int s = Math.min(width, height) - 24;
 		int x0 = (width - s) / 2, y0 = (height - s) / 2;
-		ctx.drawTexture(TEX, x0, y0, s, s, 0f, 0f, 512, 512, 512, 512);
+		ctx.drawTexture(TEX, x0, y0, s, s, 0f, 0f, 768, 768, 768, 768);
 
 		// дороги
 		for (double[][] pl : com.arcanum.world.Roads.LINES) {

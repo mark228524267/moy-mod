@@ -23,13 +23,13 @@ public final class Roads {
 			int linked = 0;
 			for (int k = 0; k < order.length && linked < 2; k++) {
 				int j = order[k];
-				if (j == i) continue;
+				if (j == i || Cities.CONT[j] != Cities.CONT[i]) continue;
 				linked++;
 				if (done[i][j] || done[j][i]) continue;
 				done[i][j] = true;
-				LINES.add(line(Cities.CITY[i], Cities.CITY[j], 48, 48, i * 10 + j));
+				LINES.add(line(Cities.CITY[i], Cities.CITY[j], Cities.WALL[i] + 3, Cities.WALL[j] + 3, i * 10 + j));
 			}
-			LINES.add(line(Cities.CITY[i], Cities.GATE[i], 48, 3, 100 + i));
+			LINES.add(line(Cities.CITY[i], Cities.GATE[i], Cities.WALL[i] + 3, 3, 100 + i));
 		}
 	}
 

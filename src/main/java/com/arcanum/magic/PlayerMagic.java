@@ -14,8 +14,8 @@ public final class PlayerMagic {
 	public boolean gotKit = false;
 	public String qType = "", qTarget = "", qText = "";
 	public int qNeed, qHave, qGold, qPoints;
-	/** Максимальный достигнутый этаж каждого из 7 подземелий. */
-	public final int[] best = new int[7];
+	/** Максимальный достигнутый этаж каждого из подземелий. */
+	public final int[] best = new int[com.arcanum.world.Cities.COUNT];
 	public final Map<String, Integer> lvl = new HashMap<>();
 	public final Set<String> seen = new HashSet<>();
 	public final String[] slots = {"", "", "", "", "", "", "", ""};
@@ -54,7 +54,7 @@ public final class PlayerMagic {
 		m.qType = n.getString("qType"); m.qTarget = n.getString("qTarget"); m.qText = n.getString("qText");
 		m.qNeed = n.getInt("qNeed"); m.qHave = n.getInt("qHave"); m.qGold = n.getInt("qGold"); m.qPoints = n.getInt("qPoints");
 		int[] bs = n.getIntArray("best");
-		for (int i = 0; i < bs.length && i < 7; i++) m.best[i] = bs[i];
+		for (int i = 0; i < bs.length && i < m.best.length; i++) m.best[i] = bs[i];
 		NbtCompound l = n.getCompound("lvl");
 		for (String k : l.getKeys()) m.lvl.put(k, l.getInt(k));
 		NbtList s = n.getList("seen", NbtElement.STRING_TYPE);

@@ -255,11 +255,39 @@ public final class MagicManager {
 
 	private static void run(Ctx c, Spell sp) {
 		Fx.sound(c.w, c.p.getPos(), sp.school().sound(), 0.9f, 1.0f);
-		Fx.particles(c.w, sp.school().particle(), c.p.getPos().add(0, 1, 0), 15, 0.5, 0.05);
+		flourish(c, sp);
 		try {
 			sp.fn().cast(c);
 		} catch (Throwable t) {
 			t.printStackTrace();
 		}
+	}
+
+	/** Общая визуализация любого каста: вращающийся магический круг под ногами, спираль вверх и вспышка у рук. */
+	private static void flourish(Ctx c, Spell sp) {
+		net.minecraft.particle.ParticleEffect main = sp.school().particle();
+		net.minecraft.particle.DustParticleEffect dust = Fx.dust(sp.school().color, 1.6f);
+		net.minecraft.util.math.Vec3d o = c.p.getPos();
+		Fx.particles(c.w, main, o.add(0, 1.2, 0), 20, 0.5, 0.08);
+		Fx.particles(c.w, dust, o.add(0, 1.2, 0), 14, 0.4, 0.02);
+		Tasks.repeat(14, 1, k -> {
+			if (!c.live()) return;
+			net.minecraft.util.math.Vec3d base = c.p.getPos();
+			double r = 1.7 - 0.05 * k, spin = k * 0.45;
+			// круг с лучами-руной
+			for (int i = 0; i < 28; i++) {
+				double a = i * Math.PI * 2 / 28 + spin;
+				c.w.spawnParticles(dust, base.x + Math.cos(a) * r, base.y + 0.08, base.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
+			}
+			for (int i = 0; i < 6; i++) {
+				double a = i * Math.PI / 3 - spin;
+				for (double rr = 0.2; rr < r; rr += 0.3) c.w.spawnParticles(dust, base.x + Math.cos(a) * rr, base.y + 0.08, base.z + Math.sin(a) * rr, 1, 0, 0, 0, 0);
+			}
+			// спираль вверх
+			for (int i = 0; i < 3; i++) {
+				double a = spin * 2 + i * Math.PI * 2 / 3;
+				c.w.spawnParticles(main, base.x + Math.cos(a) * 0.9, base.y + 0.15 * k, base.z + Math.sin(a) * 0.9, 1, 0, 0, 0, 0);
+			}
+		});
 	}
 }

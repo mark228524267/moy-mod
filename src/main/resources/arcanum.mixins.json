@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.arcanum.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": ["CameraMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
