@@ -14,7 +14,40 @@ import net.minecraft.server.MinecraftServer;
 public final class WorldEvents {
 	private static final int SPAWN_CITY = 0;
 
+	/** /arcanum city N, /arcanum gate N (N = 1..7): строит (если ещё нет) и переносит к городу или пирамиде-входу. */
+	private static void register() {
+		net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, access, env) -> {
+			for (String kind : new String[]{"city", "gate"}) {
+				dispatcher.register(net.minecraft.server.command.CommandManager.literal("arcanum").then(
+						net.minecraft.server.command.CommandManager.literal(kind).then(
+								net.minecraft.server.command.CommandManager.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, Cities.COUNT))
+										.executes(ctx -> {
+											ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
+											int i = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "n") - 1;
+											ServerWorld ow = ctx.getSource().getServer().getOverworld();
+											WorldState st = WorldState.get(ctx.getSource().getServer());
+											int[] c = kind.equals("city") ? Cities.CITY[i] : Cities.GATE[i];
+											int tx = c[0], tz = c[1] + (kind.equals("city") ? 62 : 20);
+											try {
+												if (kind.equals("city") && !st.has("city" + i)) { CityBuilder.build(ow, i); st.add("city" + i); }
+												if (kind.equals("gate") && !st.has("gate" + i)) { GateBuilder.build(ow, i); st.add("gate" + i); }
+											} catch (Throwable t) {
+												t.printStackTrace();
+												ctx.getSource().sendError(Text.literal("Ошибка постройки: " + t));
+												return 0;
+											}
+											ow.getChunk(tx >> 4, tz >> 4);
+											int y = ow.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, tx, tz);
+											p.teleport(ow, tx + 0.5, y, tz + 0.5, 0, 0);
+											ctx.getSource().sendFeedback(() -> Text.literal(kind.equals("city") ? Cities.NAME[i] : Cities.DUNGEON[i]), false);
+											return 1;
+										})));
+			}
+		});
+	}
+
 	public static void init() {
+		register();
 		ServerLifecycleEvents.SERVER_STARTED.register(WorldEvents::onStart);
 		ServerTickEvents.END_SERVER_TICK.register(WorldEvents::tick);
 		ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> {

@@ -59,7 +59,7 @@ public class SpecModel<T extends LivingEntity> extends EntityModel<T> {
 					case "swing" -> add(p, a.ax, MathHelper.cos(limbAngle * a.sp + a.ph) * a.amp * limbDistance);
 					case "lift" -> add(p, a.ax, Math.abs(MathHelper.sin(limbAngle * a.sp + a.ph)) * a.amp * limbDistance);
 					case "sway" -> add(p, a.ax, MathHelper.sin(animationProgress * a.sp + a.ph) * a.amp);
-					case "attack" -> add(p, a.ax, -MathHelper.sin(this.handSwingProgress * (float) Math.PI) * a.amp);
+					case "attack" -> add(p, a.ax, -MathHelper.sin(entity.handSwingProgress * (float) Math.PI) * a.amp);
 					case "bob" -> p.pivotY += MathHelper.sin(animationProgress * a.sp + a.ph) * a.amp * invScale;
 					default -> {}
 				}

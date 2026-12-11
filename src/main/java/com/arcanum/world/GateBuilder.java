@@ -64,6 +64,8 @@ public final class GateBuilder {
 				set(w, cx + c[0], y0 + 4 + 2 * k, cz + c[1], Blocks.TORCH.getDefaultState());
 			}
 		}
+		// резной орнамент над входом (квадраты, как на храме)
+		for (int dx = -6; dx <= 6; dx++) for (int dy = 5; dy <= 6; dy++) set(w, cx + dx, y0 + dy, cz + 7, (((dx + dy) & 1) == 0 ? Blocks.CHISELED_STONE_BRICKS : Blocks.MOSSY_STONE_BRICKS).getDefaultState());
 		set(w, cx, y0 + 13, cz, Blocks.CHISELED_STONE_BRICKS.getDefaultState());
 		set(w, cx, y0 + 14, cz, Blocks.SOUL_LANTERN.getDefaultState());
 		// зал со вратами
