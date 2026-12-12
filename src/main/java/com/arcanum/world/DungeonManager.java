@@ -117,7 +117,7 @@ public final class DungeonManager {
 			for (int j = 0; j < 3; j++) {
 				int rx = L.ox + 6 + i * STEP, rz = L.oz + 6 + j * STEP;
 				boolean boss = i == L.bi && j == L.bj;
-				int h = boss ? 12 : 7;
+				int h = boss ? 16 : 7;
 				shell(w, d, rx, rz, rx + ROOM - 1, rz + ROOM - 1, h);
 				lights(w, rx, rz, rx + ROOM - 1, rz + ROOM - 1, h);
 				// колонны по углам
@@ -200,15 +200,13 @@ public final class DungeonManager {
 		set(w, (x1 + x2) / 2, FLOOR_Y + 6, (z1 + z2) / 2, Blocks.GLOWSTONE.getDefaultState());
 	}
 
+	/** Порядок монстров по силе: на этаже живёт ровно один вид, чем глубже — тем сильнее. */
+	private static final String[] MOB_ORDER = {"goblin", "bandit", "ghoul", "gel_slime", "hellhound", "tarantula", "skeleton_knight", "cultist",
+			"orc", "werewolf", "necromancer", "minotaur", "shadow_assassin", "dark_knight", "ice_giant", "golem_guardian", "cyclops"};
+
 	private static List<String> pool(int f) {
-		List<String> p = new ArrayList<>(List.of("goblin", "ghoul", "bandit", "gel_slime", "tarantula", "hellhound"));
-		if (f > 10) p.addAll(List.of("orc", "cultist", "skeleton_knight", "skeleton_knight", "minotaur"));
-		if (f > 25) p.addAll(List.of("orc", "skeleton_knight", "cultist", "dark_knight", "minotaur", "hellhound", "tarantula", "werewolf", "necromancer"));
-		if (f > 35) p.addAll(List.of("shadow_assassin", "ice_giant", "werewolf"));
-		if (f > 40) p.addAll(List.of("cyclops", "golem_guardian"));
-		if (f > 50) p.addAll(List.of("dark_knight", "dark_knight", "golem_guardian", "cyclops", "hydra"));
-		if (f > 80) p.addAll(List.of("golem_guardian", "dark_knight", "hydra", "cyclops"));
-		return p;
+		int i = Math.max(0, Math.min(MOB_ORDER.length - 1, (f - 1) * MOB_ORDER.length / 100));
+		return List.of(MOB_ORDER[i]);
 	}
 
 	private static void spawnMob(ServerWorld w, String id, double x, double y, double z, int f) {

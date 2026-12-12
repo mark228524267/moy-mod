@@ -5,13 +5,16 @@ import com.arcanum.magic.MagicManager;
 import com.arcanum.net.OpenScreenPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.ai.goal.ActiveTargetGoal;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
+import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.ai.goal.LookAtEntityGoal;
 import net.minecraft.entity.ai.goal.SwimGoal;
 import net.minecraft.entity.ai.goal.WanderAroundFarGoal;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
@@ -32,7 +35,9 @@ public class CitizenEntity extends PathAwareEntity {
 	public static DefaultAttributeContainer.Builder createAttributes() {
 		return PathAwareEntity.createMobAttributes()
 				.add(EntityAttributes.GENERIC_MAX_HEALTH, 40)
-				.add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.25);
+				.add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.28)
+				.add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 8)
+				.add(EntityAttributes.GENERIC_FOLLOW_RANGE, 24);
 	}
 
 	public String role() { return Registries.ENTITY_TYPE.getId(getType()).getPath(); }
@@ -40,6 +45,10 @@ public class CitizenEntity extends PathAwareEntity {
 	@Override
 	protected void initGoals() {
 		goalSelector.add(1, new SwimGoal(this));
+		if (role().equals("guard")) { // стража бросается на любых враждебных монстров
+			goalSelector.add(2, new MeleeAttackGoal(this, 1.15, true));
+			targetSelector.add(1, new ActiveTargetGoal<>(this, HostileEntity.class, true));
+		}
 		if (!role().equals("guard") && !role().equals("king")) goalSelector.add(4, new WanderAroundFarGoal(this, 0.6));
 		goalSelector.add(5, new LookAtEntityGoal(this, PlayerEntity.class, 8.0f));
 		goalSelector.add(6, new LookAroundGoal(this));

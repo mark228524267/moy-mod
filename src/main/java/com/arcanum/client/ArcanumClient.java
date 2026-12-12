@@ -24,14 +24,13 @@ import org.lwjgl.glfw.GLFW;
 
 public class ArcanumClient implements ClientModInitializer {
 	public static KeyBinding OPEN;
-	public static final KeyBinding[] CAST = new KeyBinding[8];
+	public static final KeyBinding[] CAST = new KeyBinding[4];
 
 	@Override
 	public void onInitializeClient() {
 		OPEN = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.arcanum.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.arcanum"));
-		int[] keys = {GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_V,
-				GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_N, GLFW.GLFW_KEY_G, GLFW.GLFW_KEY_H};
-		for (int i = 0; i < 8; i++) {
+		int[] keys = {GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_V};
+		for (int i = 0; i < 4; i++) {
 			CAST[i] = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.arcanum.cast" + (i + 1), InputUtil.Type.KEYSYM, keys[i], "key.categories.arcanum"));
 		}
 
@@ -44,7 +43,7 @@ public class ArcanumClient implements ClientModInitializer {
 					mc.setScreen(new SkillScreen());
 				}
 			}
-			for (int i = 0; i < 8; i++) {
+			for (int i = 0; i < 4; i++) {
 				while (CAST[i].wasPressed()) {
 					if (mc.currentScreen == null) ClientPlayNetworking.send(new ActionPayload("cast", "", i));
 				}

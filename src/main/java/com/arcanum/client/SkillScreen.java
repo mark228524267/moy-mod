@@ -59,7 +59,7 @@ public class SkillScreen extends Screen {
 	public void render(DrawContext ctx, int mx, int my, float delta) {
 		btns.clear();
 		ctx.fill(0, 0, width, height, 0xCC07070F);
-		int pw = Math.min(width - 16, 470), ph = Math.min(height - 16, 280);
+		int pw = Math.min(width - 16, 640), ph = Math.min(height - 16, 340);
 		int x0 = (width - pw) / 2, y0 = (height - ph) / 2;
 		ctx.fill(x0, y0, x0 + pw, y0 + ph, 0xF0141420);
 		ctx.drawBorder(x0, y0, pw, ph, color(group));
@@ -74,6 +74,8 @@ public class SkillScreen extends Screen {
 				group = g;
 				selected = null;
 				scroll = 0;
+				panX = 0;
+				panY = 0;
 			});
 		}
 		ctx.drawText(textRenderer, "Очки: " + ClientState.points, x0 + 6, y0 + 22, 0xFFFFD35A, true);
@@ -143,7 +145,8 @@ public class SkillScreen extends Screen {
 			ctx.fill(x0 + 2, treeTop, x0 + pw - 2, treeTop + 14, 0xDD400000);
 			ctx.drawCenteredTextWithShadow(textRenderer, lock, x0 + pw / 2, treeTop + 3, 0xFFFF9090);
 		}
-		if (maxRow > 2) ctx.drawText(textRenderer, "колёсико мыши — прокрутка", x0 + pw - 6 - textRenderer.getWidth("колёсико мыши — прокрутка"), treeBottom - 10, 0xFF666677, false);
+		String hint = group.equals(Skills.STATS) ? "колёсико — прокрутка" : "колёсико — масштаб, ЛКМ-перетаскивание — сдвиг";
+		ctx.drawText(textRenderer, hint, x0 + pw - 6 - textRenderer.getWidth(hint), treeBottom - 10, 0xFF666677, false);
 
 		// панель описания
 		int iy = y0 + ph - 62;
@@ -185,11 +188,11 @@ public class SkillScreen extends Screen {
 			// привязка к слотам
 			if (s.spell() != null && lv > 0) {
 				ctx.drawText(textRenderer, "Слот:", bx, by + 24, 0xFFBBBBCC, true);
-				for (int i = 0; i < 8; i++) {
+				for (int i = 0; i < 4; i++) {
 					final int slot = i;
 					boolean bound = ClientState.slots[i].equals(sid);
 					String k = ArcanumClient.CAST[i].getBoundKeyLocalizedText().getString();
-					btn(ctx, bx + 34 + i * 16, by + 20, 15, 16, k, bound ? 0xFFFFFFFF : 0xFFAAAAAA,
+					btn(ctx, bx + 34 + i * 30, by + 20, 28, 16, k, bound ? 0xFFFFFFFF : 0xFFAAAAAA,
 							bound ? 0xFF2A4A7A : 0xFF22222C, mx, my,
 							() -> ClientPlayNetworking.send(new ActionPayload("bind", bound ? "" : sid, slot)));
 				}
@@ -197,14 +200,20 @@ public class SkillScreen extends Screen {
 		}
 	}
 
-	/** Позиция узла в радиальном дереве: корень в центре, ряды расходятся веером вверх. */
+	private double zoom = 0.85, panX = 0, panY = 0;
+
+	/** Координаты узла в «мире» дерева (корень в центре): пять спиралей-ветвей по кругу, ряды — кольца. */
+	private static double[] radialWorld(Skill s) {
+		if (s.col() >= 5) return new double[]{0, 34};                      // мастерство школы — под центром
+		if (s.row() == 0 && s.col() == 0) return new double[]{0, 0};        // стартовое заклинание — в центре
+		double a = Math.toRadians(-90 + s.col() * 72.0 + s.row() * 3.0);
+		double r = 50 + s.row() * 36.0;
+		return new double[]{Math.cos(a) * r, Math.sin(a) * r};
+	}
+
 	private int[] radialPos(Skill s, int hubX, int hubY) {
-		if (s.col() >= 5) return new int[]{hubX - 40, hubY};              // мастерство школы рядом с центром
-		if (s.row() == 0 && s.col() == 0) return new int[]{hubX, hubY};   // стартовое заклинание — в центре
-		double deg = s.row() == 0 ? -90 + (s.col() - 2.5) * 36 : -90 + (s.col() - 2) * 34;
-		double r = s.row() == 0 ? 22 : 22 + s.row() * 15.5;
-		double a = Math.toRadians(deg);
-		return new int[]{(int) Math.round(hubX + Math.cos(a) * r), (int) Math.round(hubY + Math.sin(a) * r)};
+		double[] w = radialWorld(s);
+		return new int[]{(int) Math.round(hubX + (w[0] + panX) * zoom), (int) Math.round(hubY + (w[1] + panY) * zoom)};
 	}
 
 	private static void disc(DrawContext ctx, int cx, int cy, int r, int color) {
@@ -222,51 +231,89 @@ public class SkillScreen extends Screen {
 		}
 	}
 
-	/** Дерево заклинаний в виде звёздного веера: круглые узлы, светящиеся ветки и концентрические дуги (как в играх-RPG). */
+	/** Дерево заклинаний кругом: в центре стартовое заклинание, пять ветвей расходятся по кольцам-ярусам. Колёсико — масштаб, перетаскивание — сдвиг. */
 	private void drawRadial(DrawContext ctx, List<Skill> list, int x0, int pw, int mx, int my, int gc) {
-		int hubX = x0 + pw / 2, hubY = treeBottom - 14;
-		// дуги-ярусы на фоне
-		for (int t = 1; t <= 10; t++) {
-			double r = 22 + t * 15.5;
-			for (int d = -78; d <= 78; d += 2) {
-				double a = Math.toRadians(-90 + d);
-				int px = (int) (hubX + Math.cos(a) * r), py = (int) (hubY + Math.sin(a) * r);
-				if (py >= treeTop && py <= treeBottom) ctx.fill(px, py, px + 1, py + 1, 0x33FFFFFF);
+		int hubX = x0 + pw / 2, hubY = (treeTop + treeBottom) / 2;
+		int cx = (int) Math.round(hubX + panX * zoom), cy = (int) Math.round(hubY + panY * zoom);
+		double pulse = 0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 450.0);
+		// кольца-ярусы
+		for (int t = 0; t <= 10; t++) {
+			double r = (50 + t * 36.0) * zoom;
+			int n = (int) Math.max(48, Math.min(900, 3.14 * r));
+			int alpha = t % 5 == 0 ? 0x44 : 0x1E;
+			for (int i = 0; i < n; i++) {
+				double a = i * Math.PI * 2 / n;
+				int px = (int) (cx + Math.cos(a) * r), py = (int) (cy + Math.sin(a) * r);
+				if (py >= treeTop && py <= treeBottom) ctx.fill(px, py, px + 1, py + 1, (alpha << 24) | 0xAABBFF);
 			}
 		}
+		for (int k = 0; k < 5; k++) {
+			double a = Math.toRadians(-90 + k * 72);
+			link(ctx, cx, cy, (int) (cx + Math.cos(a) * 420 * zoom), (int) (cy + Math.sin(a) * 420 * zoom), 0x16AABBFF, 1);
+		}
+		// светящийся центр школы
+		int hr = (int) Math.max(8, 15 * zoom);
+		for (int k = 3; k >= 1; k--) disc(ctx, cx, cy, hr + k * 3, ((int) (0x14 + 0x0C * pulse) << 24) | (gc & 0x00FFFFFF));
 		for (Skill s : list) {
 			if (s.parent() == null) continue;
 			Skill p = Skills.BY_ID.get(s.parent());
 			int[] a = radialPos(p, hubX, hubY), b = radialPos(s, hubX, hubY);
 			boolean lit = ClientState.level(p.id()) > 0;
-			if (lit) link(ctx, a[0] - 1, a[1] - 1, b[0] - 1, b[1] - 1, (gc & 0x00FFFFFF) | 0x55000000, 3);
+			if (lit) {
+				link(ctx, a[0] - 2, a[1] - 2, b[0] - 2, b[1] - 2, (gc & 0x00FFFFFF) | 0x22000000, 5);
+				link(ctx, a[0] - 1, a[1] - 1, b[0] - 1, b[1] - 1, (gc & 0x00FFFFFF) | 0x66000000, 3);
+			}
 			link(ctx, a[0], a[1], b[0], b[1], lit ? gc : 0xFF3A3A4A, 1);
 		}
 		Skill hover = null;
-		int rr = 7;
+		int rr = (int) Math.max(5, Math.round(8 * zoom));
 		for (Skill s : list) {
 			int[] pos = radialPos(s, hubX, hubY);
 			int nx = pos[0], ny = pos[1];
-			if (ny < treeTop - rr || ny > treeBottom + rr) continue;
+			if (ny < treeTop - rr || ny > treeBottom + rr || nx < x0 - rr || nx > x0 + pw + rr) continue;
 			int lv = ClientState.level(s.id());
 			boolean unlocked = s.parent() == null || ClientState.level(s.parent()) > 0;
 			boolean afford = unlocked && lv < s.max() && ClientState.points >= s.priceFor(lv);
 			int border = lv > 0 ? gc : unlocked ? 0xFF9A9AB0 : 0xFF3A3A48;
-			if (lv > 0) disc(ctx, nx, ny, rr + 3, (gc & 0x00FFFFFF) | 0x44000000);
+			if (lv > 0) {
+				disc(ctx, nx, ny, rr + 5, (gc & 0x00FFFFFF) | 0x1C000000);
+				disc(ctx, nx, ny, rr + 3, (gc & 0x00FFFFFF) | 0x44000000);
+			}
 			disc(ctx, nx, ny, rr + 1, border);
 			disc(ctx, nx, ny, rr, lv > 0 ? 0xFF24243C : 0xFF12121A);
-			if (lv > 0) disc(ctx, nx, ny, 3, gc);
-			if (afford) ctx.drawBorder(nx - rr - 1, ny - rr - 1, 2 * rr + 3, 2 * rr + 3, 0xFF55FF55);
+			if (zoom >= 0.7) {
+				String glyph = s.col() >= 5 ? "★" : s.name().substring(0, 1);
+				ctx.drawCenteredTextWithShadow(textRenderer, glyph, nx, ny - 4, lv > 0 ? gc : unlocked ? 0xFFAAAABB : 0xFF55556A);
+			} else if (lv > 0) disc(ctx, nx, ny, 2, gc);
+			if (lv > 0 && zoom >= 1.1) ctx.drawCenteredTextWithShadow(textRenderer, String.valueOf(lv), nx + rr, ny + rr - 3, 0xFFFFFFFF);
+			if (afford) {
+				int ga = (int) (0x55 + 0xAA * pulse);
+				ctx.drawBorder(nx - rr - 1, ny - rr - 1, 2 * rr + 3, 2 * rr + 3, (ga << 24) | 0x55FF55);
+			}
 			if (s == selected) ctx.drawBorder(nx - rr - 3, ny - rr - 3, 2 * rr + 7, 2 * rr + 7, 0xFFFFFFFF);
-			if (s.group() != null && s.col() >= 5) ctx.drawCenteredTextWithShadow(textRenderer, "★", nx, ny - 4, lv > 0 ? 0xFFFFFFFF : 0xFF888899);
-			if (mx >= nx - rr && mx <= nx + rr && my >= ny - rr && my <= ny + rr) hover = s;
+			if (zoom >= 1.5) ctx.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(s.name().replace("Мастерство: ", ""), 80),
+					nx, ny + rr + 3, unlocked ? 0xFFDDDDEE : 0xFF666677);
+			boolean inside = nx >= x0 + 2 && nx <= x0 + pw - 2 && ny >= treeTop && ny <= treeBottom;
+			if (inside && mx >= nx - rr && mx <= nx + rr && my >= ny - rr && my <= ny + rr) hover = s;
 			final Skill fs = s;
-			btns.add(new Btn(nx - rr, ny - rr, 2 * rr + 1, 2 * rr + 1, () -> selected = fs));
+			if (inside) btns.add(new Btn(nx - rr, ny - rr, 2 * rr + 1, 2 * rr + 1, () -> selected = fs));
 		}
 		if (hover != null) {
 			final Skill hs = hover;
 			ctx.drawTooltip(textRenderer, Text.literal(hs.name() + "  " + ClientState.level(hs.id()) + "/" + hs.max()), mx + 8, my - 6);
 		}
+	}
+
+	@Override
+	public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+		if (button == 0 && !group.equals(Skills.STATS) && my >= treeTop && my <= treeBottom) {
+			panX += dx / zoom;
+			panY += dy / zoom;
+			panX = Math.max(-420, Math.min(420, panX));
+			panY = Math.max(-420, Math.min(420, panY));
+			return true;
+		}
+		return super.mouseDragged(mx, my, button, dx, dy);
 	}
 
 	@Override
@@ -284,6 +331,10 @@ public class SkillScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mx, double my, double hAmount, double vAmount) {
+		if (!group.equals(Skills.STATS)) {
+			zoom = Math.max(0.3, Math.min(2.5, zoom * (vAmount > 0 ? 1.15 : 1 / 1.15)));
+			return true;
+		}
 		scroll -= (int) (vAmount * 24);
 		if (scroll < 0) scroll = 0;
 		return true;

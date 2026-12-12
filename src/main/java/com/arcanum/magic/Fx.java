@@ -12,6 +12,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.particle.ParticleEffect;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.TagKey;
@@ -49,8 +50,55 @@ public final class Fx {
 		return f.lengthSquared() < 1.0E-6 ? new Vec3d(0, 0, 1) : f.normalize();
 	}
 
+	private static final java.util.Map<Object, Integer> DUST_RGB = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
 	public static DustParticleEffect dust(int rgb, float size) {
-		return new DustParticleEffect(new Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f), size);
+		DustParticleEffect d = new DustParticleEffect(new Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f), size);
+		DUST_RGB.put(d, rgb);
+		return d;
+	}
+
+	/** Цвет эффекта по частице: пыль помнит свой цвет, частицы школ и ванильные частицы сопоставлены вручную. */
+	public static int rgbOf(ParticleEffect pe) {
+		Integer d = DUST_RGB.get(pe);
+		if (d != null) return d;
+		for (School sc : School.values()) if (sc.particle() == pe) return sc.color;
+		if (pe == ParticleTypes.FLAME || pe == ParticleTypes.LAVA) return 0xFF6A10;
+		if (pe == ParticleTypes.SOUL_FIRE_FLAME) return 0x3FD0FF;
+		if (pe == ParticleTypes.BUBBLE || pe == ParticleTypes.SPLASH || pe == ParticleTypes.RAIN) return 0x3FA7FF;
+		if (pe == ParticleTypes.SQUID_INK) return 0x8B3CC4;
+		if (pe == ParticleTypes.END_ROD) return 0xFFE680;
+		if (pe == ParticleTypes.ELECTRIC_SPARK) return 0xFFF23A;
+		if (pe == ParticleTypes.SMOKE) return 0x9A9AA5;
+		if (pe == ParticleTypes.CLOUD) return 0xD6EEF5;
+		if (pe == ParticleTypes.ENCHANT) return 0xFF3D5A;
+		return 0xB8C8FF;
+	}
+
+	private static boolean fireish(int rgb) {
+		return ((rgb >> 16) & 255) >= 0xE0 && ((rgb >> 8) & 255) <= 0x90 && (rgb & 255) <= 0x60;
+	}
+
+	/** Вид текстуры луча: 0 — энергия, 1 — водяная струя, 2 — молния. */
+	private static int rayStyle(int rgb) {
+		return rgb == School.LIGHTNING.color ? 2 : rgb == School.WATER.color ? 1 : 0;
+	}
+
+	// ---------------- настоящие модели эффектов (SpellFxEntity рисуется на клиенте) ----------------
+
+	/** Светящийся шар. style: 0 — обычный, 1 — огонь, 3 — вспышка взрыва. */
+	public static SpellFxEntity orbFx(ServerWorld w, Vec3d at, int rgb, float size, int life, int style) {
+		return SpellFxEntity.spawn(w, SpellFxEntity.ORB, at, rgb, size, life, style, null);
+	}
+
+	/** Вспышка в точке попадания / взрыва. */
+	public static void flash(ServerWorld w, Vec3d at, int rgb, float size) {
+		orbFx(w, at, rgb, Math.max(0.6f, size * 0.7f), 9, 3);
+	}
+
+	/** Вращающийся многослойный магический круг; normal — куда «смотрит» круг (вверх = лежит на земле). */
+	public static void circleFx(ServerWorld w, Vec3d c, Vec3d normal, int rgb, double r, int life) {
+		SpellFxEntity.spawn(w, SpellFxEntity.CIRCLE, c, rgb, (float) r, life, 0, normal);
 	}
 
 	public static boolean isEnemy(Ctx c, LivingEntity e) {
@@ -112,22 +160,20 @@ public final class Fx {
 		w.spawnParticles(pe, p.x, p.y, p.z, count, spread, spread, spread, speed);
 	}
 
+	/** Луч света/воды/молнии между точками: настоящий светящийся луч (+ немного частиц школы). */
 	public static void beam(ServerWorld w, ParticleEffect pe, Vec3d a, Vec3d b, double step) {
 		Vec3d d = b.subtract(a);
 		double len = d.length();
-		int n = Math.max(1, (int) (len / step));
-		Vec3d dn = len < 1.0E-6 ? new Vec3d(0, 0, 1) : d.multiply(1.0 / len);
-		Vec3d[] bs = basis(dn);
-		for (int i = 0; i <= n; i++) {
-			Vec3d p = a.add(d.multiply(i / (double) n));
-			w.spawnParticles(pe, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0);
-			if (step <= 1.0) {
-				// две закрученные нити вокруг оси луча — объём вместо тонкой линии
-				for (int j = 0; j < 2; j++) {
-					double ang = i * 0.9 + j * Math.PI;
-					Vec3d o = p.add(bs[0].multiply(Math.cos(ang) * 0.16)).add(bs[1].multiply(Math.sin(ang) * 0.16));
-					w.spawnParticles(pe, o.x, o.y, o.z, 1, 0, 0, 0, 0);
-				}
+		if (len < 0.05) return;
+		int rgb = rgbOf(pe);
+		boolean dustBeam = pe instanceof DustParticleEffect;
+		float width = dustBeam ? 0.10f + (float) step * 0.10f : 0.14f + (float) step * 0.10f;
+		SpellFxEntity.spawn(w, SpellFxEntity.BEAM, a, rgb, width, 8, rayStyle(rgb), d);
+		if (!dustBeam) {
+			int n = Math.max(1, (int) (len / 1.6));
+			for (int i = 0; i <= n; i++) {
+				Vec3d p = a.add(d.multiply(i / (double) n));
+				w.spawnParticles(pe, p.x, p.y, p.z, 1, 0.08, 0.08, 0.08, 0.01);
 			}
 		}
 	}
@@ -225,26 +271,26 @@ public final class Fx {
 
 	/** Круг на земле. */
 	public static void circleFlat(ServerWorld w, int rgb, Vec3d c, double r, double rot) {
-		circle(w, rgb, c, new Vec3d(1, 0, 0), new Vec3d(0, 0, 1), r, rot);
+		circleFx(w, c, new Vec3d(0, 1, 0), rgb, r, 10);
 	}
 
 	/** Круг в воздухе, повёрнутый лицом против направления d (стоит «щитом» перед кастером). */
 	public static void circleFacing(ServerWorld w, int rgb, Vec3d c, Vec3d d, double r, double rot) {
-		Vec3d[] b = basis(d.normalize());
-		circle(w, rgb, c, b[0], b[1], r, rot);
+		circleFx(w, c, d.normalize(), rgb, r, 10);
 	}
 
 	/** Вращающийся круг на земле в точке цели в течение ticks тиков. */
 	public static void groundCircle(Ctx c, int rgb, Vec3d at, double r, int draws) {
-		Tasks.repeat(draws, 3, k -> {
-			if (!c.live()) return;
-			circleFlat(c.w, rgb, at.add(0, 0.08, 0), r * (0.6 + 0.4 * Math.min(1.0, k / 2.0)), k * 0.4);
-		});
+		circleFx(c.w, at.add(0, 0.06, 0), new Vec3d(0, 1, 0), rgb, r, draws * 3 + 8);
 	}
 
+	/** Расходящееся светящееся кольцо-ударная волна и несколько искр школы. */
 	public static void ring(ServerWorld w, ParticleEffect pe, Vec3d center, double r, int points) {
-		for (int i = 0; i < points; i++) {
-			double a = i * Math.PI * 2 / points;
+		SpellFxEntity.spawn(w, SpellFxEntity.SHOCK, center, rgbOf(pe), (float) (Math.max(0.6, r) / 0.86), 12, 0, new Vec3d(0, 1, 0));
+		if (pe instanceof DustParticleEffect) return;
+		int n = Math.min(points, 10);
+		for (int i = 0; i < n; i++) {
+			double a = i * Math.PI * 2 / n;
 			w.spawnParticles(pe, center.x + Math.cos(a) * r, center.y, center.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
 		}
 	}
@@ -280,16 +326,17 @@ public final class Fx {
 		if (e != null) t.addStatusEffect(new StatusEffectInstance(e, dur, amp), c.p);
 	}
 
-	/** Летящий снаряд: виден в полёте (яркое ядро, шлейф, вращающиеся искры), на попадании вызывает onHit(точка). */
+	/** Летящий снаряд — настоящий огненный/световой/тёмный шар, водяная струя или молния; на попадании вспыхивает. */
 	public static void missile(Ctx c, Vec3d start, Vec3d dir, double speed, int maxSteps, double hitR,
 							   ParticleEffect trail, int rgb, float size, java.util.function.Consumer<Vec3d> onHit) {
 		final Vec3d[] pos = {start};
 		final boolean[] done = {false};
-		final java.util.ArrayList<Vec3d> hist = new java.util.ArrayList<>();
-		final boolean water = rgb == School.WATER.color;
+		final boolean water = rgb == School.WATER.color, bolt = rgb == School.LIGHTNING.color;
 		Vec3d d = dir.normalize();
-		Vec3d up = Math.abs(d.y) > 0.9 ? new Vec3d(1, 0, 0) : new Vec3d(0, 1, 0);
-		Vec3d a1 = d.crossProduct(up).normalize(), a2 = d.crossProduct(a1).normalize();
+		final SpellFxEntity fx;
+		if (water) fx = SpellFxEntity.spawn(c.w, SpellFxEntity.STREAM, start, rgb, 0.2f + 0.05f * size, maxSteps + 6, 1, d.multiply(2.0 + 0.4 * size));
+		else if (bolt) fx = SpellFxEntity.spawn(c.w, SpellFxEntity.STREAM, start, rgb, 0.25f + 0.05f * size, maxSteps + 6, 2, d.multiply(2.4));
+		else fx = orbFx(c.w, start, rgb, 0.25f + 0.12f * size, maxSteps + 6, fireish(rgb) ? 1 : 0);
 		Tasks.repeat(maxSteps, 1, k -> {
 			if (done[0]) return;
 			Vec3d next = pos[0].add(d.multiply(speed));
@@ -298,23 +345,15 @@ public final class Fx {
 			boolean enemy = !enemiesNear(c, next, hitR).isEmpty();
 			if (block || enemy || k == maxSteps - 1) {
 				done[0] = true;
-				onHit.accept(block && !enemy ? stop : next);
+				Vec3d hit = block && !enemy ? stop : next;
+				if (fx != null) fx.discard();
+				flash(c.w, hit, rgb, (float) Math.max(1.0, hitR * 1.2));
+				onHit.accept(hit);
 				return;
 			}
 			pos[0] = next;
-			hist.add(next);
-			if (hist.size() > 5) hist.remove(0);
-			if (water) {
-				for (int i = 1; i < hist.size(); i++) ribbon(c.w, rgb, trail, hist.get(i - 1), hist.get(i));
-			} else {
-				solidBall(c.w, next, rgb, 0.22 + 0.13 * size, trail);
-				c.w.spawnParticles(trail, next.x - d.x * 0.7, next.y - d.y * 0.7, next.z - d.z * 0.7, 4, 0.12, 0.12, 0.12, 0.01);
-			}
-			for (int i = 0; i < 4; i++) {
-				double ang = k * 0.9 + i * Math.PI / 2;
-				Vec3d o = next.add(a1.multiply(Math.cos(ang) * 0.45)).add(a2.multiply(Math.sin(ang) * 0.45));
-				c.w.spawnParticles(trail, o.x, o.y, o.z, 1, 0, 0, 0, 0);
-			}
+			if (fx != null) fx.setPosition(next.x, next.y, next.z);
+			c.w.spawnParticles(trail, next.x - d.x * 0.5, next.y - d.y * 0.5, next.z - d.z * 0.5, 2, 0.1, 0.1, 0.1, 0.01);
 		});
 	}
 

@@ -27,8 +27,8 @@ public final class Hud {
 
 		// слоты заклинаний (справа)
 		long now = mc.world.getTime();
-		for (int i = 0; i < 8; i++) {
-			int x = w - 112, y = h / 2 - 96 + i * 24;
+		for (int i = 0; i < 4; i++) {
+			int x = w - 112, y = h / 2 - 48 + i * 24;
 			String id = ClientState.slots[i];
 			Spell sp = id.isEmpty() ? null : Spells.BY_ID.get(id);
 			ctx.fill(x, y, x + 108, y + 20, 0x99000000);

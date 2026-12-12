@@ -18,6 +18,7 @@ public final class ClientModels {
 				EntityRendererRegistry.register(ModEntities.MOB_TYPES.get(id), ctx -> new HumanoidRenderer<>(ctx, id, Math.max(1.0f, st.h() / 1.95f)));
 			}
 		}
+		EntityRendererRegistry.register(ModEntities.SPELL_FX, SpellFxRenderer::new);
 		reg(ModEntities.TARANTULA, "tarantula", 1.1f);
 		reg(ModEntities.CRYSTAL_SPIDER, "crystal_spider", 0.7f);
 		reg(ModEntities.SLIME, "gel_slime", 0.25f);
@@ -27,7 +28,7 @@ public final class ClientModels {
 	public static void registerBosses() {
 		for (var e : ModEntities.BOSS_TYPES.entrySet()) {
 			String k = e.getKey(), tex = k.equals("slime") ? "gel_slime" : k;
-			float extra = k.equals("slime") ? 2.45f : 1.6f;
+			float extra = k.equals("slime") ? 2.45f : (k.equals("hydra") || k.equals("tarantula")) ? 3.0f : 1.6f;
 			if (MobSpec.exists(tex)) EntityRendererRegistry.register(e.getValue(), ctx -> new SpecRenderer<com.arcanum.mob.DungeonBossEntity>(ctx, tex, 1.2f, extra));
 			else EntityRendererRegistry.register(e.getValue(), ctx -> new HumanoidRenderer<>(ctx, tex, extra));
 		}

@@ -86,6 +86,7 @@ public class DungeonMob extends HostileEntity implements RangedAttackMob {
 		goalSelector.add(6, new LookAroundGoal(this));
 		targetSelector.add(1, new RevengeGoal(this));
 		targetSelector.add(2, new ActiveTargetGoal<>(this, PlayerEntity.class, true));
+		targetSelector.add(3, new ActiveTargetGoal<>(this, CitizenEntity.class, true));
 	}
 
 	@Override

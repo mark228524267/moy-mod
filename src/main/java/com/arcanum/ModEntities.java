@@ -46,9 +46,11 @@ public final class ModEntities {
 	public static final Map<String, EntityType<DungeonBossEntity>> BOSS_TYPES = new HashMap<>();
 
 	/** Какой босс охраняет этаж f подземелья d. */
+	public static final String[] BOSS_ORDER = {"skeleton_knight", "golem_guardian", "tarantula", "dark_knight", "minotaur", "cyclops", "hydra", "hydra"};
+
 	public static String bossKind(int d, int f) {
 		if (f == 50) return "slime";
-		return BOSS_KINDS[Math.floorMod(d, BOSS_KINDS.length - 1)];
+		return BOSS_ORDER[Math.max(0, Math.min(BOSS_ORDER.length - 1, (f - 1) * BOSS_ORDER.length / 100))];
 	}
 
 	public static final EntityType<StoneMinerEntity> STONE_MINER = reg("stone_miner",
@@ -62,6 +64,11 @@ public final class ModEntities {
 			EntityType.Builder.create(TarantulaEntity::new, SpawnGroup.MONSTER).dimensions(1.8f, 1.1f).maxTrackingRange(8));
 	public static final EntityType<GelSlimeEntity> SLIME = reg("gel_slime",
 			EntityType.Builder.create(GelSlimeEntity::new, SpawnGroup.MONSTER).dimensions(2.04f, 2.04f).maxTrackingRange(8));
+
+	/** Визуальный эффект заклинания (шар, струя, луч, круг) — рисуется на клиенте, урона не наносит. */
+	public static final EntityType<com.arcanum.magic.SpellFxEntity> SPELL_FX = reg("spell_fx",
+			EntityType.Builder.create(com.arcanum.magic.SpellFxEntity::new, SpawnGroup.MISC).dimensions(0.25f, 0.25f)
+					.maxTrackingRange(8).trackingTickInterval(1).makeFireImmune());
 
 	public static final EntityType<DungeonBossEntity> DUNGEON_BOSS = reg("dungeon_boss",
 			EntityType.Builder.create(DungeonBossEntity::new, SpawnGroup.MONSTER).dimensions(1.0f, 2.8f).maxTrackingRange(10));
@@ -77,7 +84,10 @@ public final class ModEntities {
 		}
 		for (String k : BOSS_KINDS) {
 			Stats st = BY_ID.get(k);
-			float bw = st != null ? st.w() * 1.6f : k.equals("slime") ? 5.0f : 3.2f, bh = st != null ? st.h() * 1.6f : k.equals("slime") ? 5.0f : 2.0f;
+			float sc = 1.6f;
+			float bw = st != null ? st.w() * sc : k.equals("slime") ? 5.0f : 3.2f, bh = st != null ? st.h() * sc : k.equals("slime") ? 5.0f : 2.0f;
+			if (k.equals("hydra")) { bw = 5.5f; bh = 6.0f; }
+			if (k.equals("tarantula")) { bw = 5.4f; bh = 3.3f; }
 			BOSS_TYPES.put(k, reg("boss_" + k, EntityType.Builder.create(DungeonBossEntity::new, SpawnGroup.MONSTER).dimensions(bw, bh).maxTrackingRange(10)));
 		}
 		for (String id : NPC_IDS) {

@@ -32,7 +32,7 @@ public final class MagicManager {
 	/** Через сколько тиков после старта катсцены срабатывает заклинание. */
 	public static final int CUTSCENE_CAST_AT = 62;
 	/** Количество слотов заклинаний. */
-	public static final int SLOTS = 8;
+	public static final int SLOTS = 4;
 	/** Полная длительность катсцены (должна совпадать с клиентом). */
 	public static final int CUTSCENE_LEN = 92;
 
@@ -270,19 +270,21 @@ public final class MagicManager {
 		}
 	}
 
-	/** Общая визуализация любого каста: круг в воздухе перед руками (как на скриншотах), круг на земле и спираль вверх. */
+	/** Общая визуализация любого каста: три светящихся круга-«врата» перед руками, большой круг на земле и искры. */
 	private static void flourish(Ctx c, Spell sp) {
 		net.minecraft.particle.ParticleEffect main = sp.school().particle();
 		int rgb = sp.school().color;
-		net.minecraft.util.math.Vec3d o = c.p.getPos();
-		Fx.particles(c.w, main, o.add(0, 1.2, 0), 20, 0.5, 0.08);
-		Tasks.repeat(7, 3, k -> {
+		net.minecraft.util.math.Vec3d o = c.p.getPos(), look = Fx.look(c), eye = c.p.getEyePos();
+		Fx.particles(c.w, main, o.add(0, 1.2, 0), 14, 0.5, 0.08);
+		double[] dist = {1.3, 1.85, 2.4};
+		double[] rad = {1.15, 0.9, 0.62};
+		for (int i = 0; i < 3; i++) {
+			Fx.circleFx(c.w, eye.add(look.multiply(dist[i])).subtract(0, 0.3, 0), look, rgb, rad[i], 16 + i * 2);
+		}
+		Fx.circleFx(c.w, o.add(0, 0.06, 0), new net.minecraft.util.math.Vec3d(0, 1, 0), rgb, 1.9, 24);
+		Tasks.repeat(5, 3, k -> {
 			if (!c.live()) return;
-			net.minecraft.util.math.Vec3d look = Fx.look(c), eye = c.p.getEyePos();
-			net.minecraft.util.math.Vec3d at = eye.add(look.multiply(1.7)).subtract(0, 0.35, 0);
-			Fx.circleFacing(c.w, rgb, at, look, 0.95 + 0.04 * k, k * 0.5);
 			net.minecraft.util.math.Vec3d base = c.p.getPos();
-			Fx.circleFlat(c.w, rgb, base.add(0, 0.06, 0), 1.7, -k * 0.35);
 			for (int i = 0; i < 3; i++) {
 				double a = k * 0.9 + i * Math.PI * 2 / 3;
 				c.w.spawnParticles(main, base.x + Math.cos(a) * 0.9, base.y + 0.3 * k, base.z + Math.sin(a) * 0.9, 1, 0, 0, 0, 0);

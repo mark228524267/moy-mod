@@ -234,6 +234,7 @@ final class SpellGen {
 		Fx.particles(c.w, ParticleTypes.EXPLOSION, at, 1, 0, 0);
 		Fx.particles(c.w, p.main(), at, 40, r * 0.3, 0.15);
 		Fx.particles(c.w, Fx.dust(p.sc.color, 1.5f), at, 25, r * 0.3, 0.1);
+		Fx.flash(c.w, at.add(0, 0.2, 0), p.sc.color, (float) r);
 		Fx.ring(c.w, p.main(), at.add(0, 0.3, 0), r, 30);
 		Fx.sound(c.w, at, "entity.generic.explode", 0.9f, 1.2f);
 	}
@@ -243,7 +244,8 @@ final class SpellGen {
 		double r = p.r + 0.3 * c.lvl;
 		Fx.groundCircle(c, p.sc.color, g, Math.max(2.0, r), 8);
 		Tasks.later(22, () -> {
-			for (int y = 0; y < 16; y++) c.w.spawnParticles(p.main(), g.x, g.y + y, g.z, 4, 0.3, 0.3, 0.3, 0.02);
+			Fx.beam(c.w, Fx.dust(p.sc.color, 2.4f), g.add(0, 22, 0), g, 1.6);
+			for (int y = 0; y < 16; y += 3) c.w.spawnParticles(p.main(), g.x, g.y + y, g.z, 3, 0.3, 0.3, 0.3, 0.02);
 			blast(c, p, g.add(0, 0.5, 0), r, c.dmg(p.dmg));
 		});
 		Fx.sound(c.w, g, "block.beacon.activate", 0.8f, 1.5f);
@@ -453,24 +455,9 @@ final class SpellGen {
 
 	private static void orb(Ctx c, P p) {
 		Vec3d d = Fx.look(c);
-		final Vec3d[] pos = {c.p.getEyePos().add(d.multiply(1.0)).subtract(0, 0.2, 0)};
-		final boolean[] done = {false};
-		Tasks.repeat(36, 1, k -> {
-			if (done[0]) return;
-			Vec3d next = pos[0].add(d.multiply(0.75));
-			Vec3d stop = Fx.blockEnd(c, pos[0], d, 0.75);
-			boolean block = stop.distanceTo(pos[0]) < 0.74;
-			boolean enemy = !Fx.enemiesNear(c, next, 1.3).isEmpty();
-			if (block || enemy || k == 35) {
-				done[0] = true;
-				blast(c, p, block ? stop : next, p.r + 0.2 * c.lvl, c.dmg(p.dmg));
-				return;
-			}
-			pos[0] = next;
-			Fx.particles(c.w, p.main(), next, 6, 0.15, 0.02);
-			Fx.particles(c.w, Fx.dust(p.sc.color, 2.8f), next, 8, 0.2, 0);
-			Fx.particles(c.w, ParticleTypes.END_ROD, next, 2, 0.1, 0.01);
-		});
+		Vec3d from = c.p.getEyePos().add(d.multiply(1.0)).subtract(0, 0.2, 0);
+		Fx.missile(c, from, d, 0.75, 36, 1.3, p.main(), p.sc.color, 2.6f,
+				end -> blast(c, p, end, p.r + 0.2 * c.lvl, c.dmg(p.dmg)));
 		sfx(c, p, c.p.getPos(), 0.8f);
 	}
 

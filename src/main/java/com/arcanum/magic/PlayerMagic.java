@@ -18,7 +18,7 @@ public final class PlayerMagic {
 	public final int[] best = new int[com.arcanum.world.Cities.COUNT];
 	public final Map<String, Integer> lvl = new HashMap<>();
 	public final Set<String> seen = new HashSet<>();
-	public final String[] slots = {"", "", "", "", "", "", "", ""};
+	public final String[] slots = {"", "", "", ""};
 
 	public double mana = -1;               // -1 = ещё не инициализирована
 	public final Map<String, Long> cd = new HashMap<>();

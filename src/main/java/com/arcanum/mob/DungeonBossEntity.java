@@ -38,8 +38,8 @@ public class DungeonBossEntity extends DungeonMob {
 		this.dungeon = dungeon;
 		this.floor = floor;
 		boolean slime = kind().equals("slime");
-		set(EntityAttributes.GENERIC_MAX_HEALTH, (150 + 55.0 * floor) * (slime ? 4.0 : 1.0));
-		set(EntityAttributes.GENERIC_ATTACK_DAMAGE, (6 + 0.9 * floor) * (slime ? 1.6 : 1.0));
+		set(EntityAttributes.GENERIC_MAX_HEALTH, (150 + 55.0 * floor) * (slime ? 12.0 : 1.0));
+		set(EntityAttributes.GENERIC_ATTACK_DAMAGE, (6 + 0.9 * floor) * (slime ? 2.5 : 1.0));
 		set(EntityAttributes.GENERIC_ARMOR, Math.min(30.0, 4 + floor * 0.3));
 		set(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.28);
 		set(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.9);
@@ -87,6 +87,30 @@ public class DungeonBossEntity extends DungeonMob {
 	}
 
 	private boolean enraged = false;
+	private int lastWarn = -100;
+
+	/** Сколько обычных монстров ещё живо на этом этаже (этаж занимает ~100×100 блоков вокруг босса). */
+	private int floorMobsLeft() {
+		return getWorld().getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, getBoundingBox().expand(100, 20, 100),
+				e -> e != this && e.isAlive() && !(e instanceof DungeonBossEntity)).size();
+	}
+
+	/** Пока на этаже остались монстры, босс неуязвим — сначала зачисти этаж. */
+	@Override
+	public boolean damage(DamageSource source, float amount) {
+		if (!getWorld().isClient && !source.isIn(net.minecraft.registry.tag.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			int left = floorMobsLeft();
+			if (left > 0) {
+				if (age - lastWarn > 40 && source.getAttacker() instanceof ServerPlayerEntity sp) {
+					lastWarn = age;
+					sp.sendMessage(Text.literal("Страж неуязвим, пока на этаже остались монстры: " + left), true);
+					((ServerWorld) getWorld()).spawnParticles(ParticleTypes.ENCHANTED_HIT, getX(), getY() + getHeight() / 2, getZ(), 12, 0.6, 0.8, 0.6, 0.1);
+				}
+				return false;
+			}
+		}
+		return super.damage(source, amount);
+	}
 
 	/** Умение босса зависит от подземелья: у каждого из 7 своё. Раз в ~8 секунд. */
 	private void skill(ServerWorld w) {

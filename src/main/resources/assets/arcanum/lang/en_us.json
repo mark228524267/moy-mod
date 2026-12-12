@@ -1,4 +1,5 @@
 {
+  "entity.arcanum.spell_fx": "Spell Effect",
   "itemGroup.arcanum.main": "Arcanum — Magic",
   "block.arcanum.magestone_ore_small": "Small Magestone Ore",
   "block.arcanum.magestone_ore_medium": "Medium Magestone Ore",
@@ -24,10 +25,6 @@
   "key.arcanum.cast2": "Cast Spell — Slot 2",
   "key.arcanum.cast3": "Cast Spell — Slot 3",
   "key.arcanum.cast4": "Cast Spell — Slot 4",
-  "key.arcanum.cast5": "Cast Spell — Slot 5",
-  "key.arcanum.cast6": "Cast Spell — Slot 6",
-  "key.arcanum.cast7": "Cast Spell — Slot 7",
-  "key.arcanum.cast8": "Cast Spell — Slot 8",
   "item.arcanum.mana_elixir_small": "Small Mana Elixir",
   "item.arcanum.mana_elixir_medium": "Medium Mana Elixir",
   "item.arcanum.mana_elixir_large": "Large Mana Elixir",

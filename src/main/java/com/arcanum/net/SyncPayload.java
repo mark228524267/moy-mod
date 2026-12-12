@@ -21,9 +21,9 @@ public record SyncPayload(int points, int mana, int maxMana, int gold, String qu
 			int n = b.readVarInt();
 			Map<String, Integer> lv = new LinkedHashMap<>();
 			for (int i = 0; i < n; i++) lv.put(b.readString(), b.readVarInt());
-			String[] sl = new String[8];
-			int[] cd = new int[8];
-			for (int i = 0; i < 8; i++) { sl[i] = b.readString(); cd[i] = b.readVarInt(); }
+			String[] sl = new String[4];
+			int[] cd = new int[4];
+			for (int i = 0; i < 4; i++) { sl[i] = b.readString(); cd[i] = b.readVarInt(); }
 			return new SyncPayload(points, mana, max, gold, quest, lv, sl, cd);
 		}
 
@@ -39,7 +39,7 @@ public record SyncPayload(int points, int mana, int maxMana, int gold, String qu
 				b.writeString(e.getKey());
 				b.writeVarInt(e.getValue());
 			}
-			for (int i = 0; i < 8; i++) {
+			for (int i = 0; i < 4; i++) {
 				b.writeString(v.slots[i]);
 				b.writeVarInt(v.cd[i]);
 			}
