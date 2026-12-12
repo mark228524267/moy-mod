@@ -4,7 +4,7 @@ package com.arcanum.magic;
 final class SpellTable {
 	static String[][] of(School s) {
 		return switch (s) {
-			case WATER -> new String[][]{WATER
+			case WATER -> new String[][]{
 			{"Ледяной шип", "BEAM"},
 			{"Морозное касание", "DEBUFF"},
 			{"Поток", "CONE"},
@@ -52,7 +52,7 @@ final class SpellTable {
 			{"Двойной поток", "CONE"},
 			{"Око бури", "ORB"},
 			{"Гнев океана", "STRIKE"}};
-			case EARTH -> new String[][]{EARTH
+			case EARTH -> new String[][]{
 			{"Валун", "ORB"},
 			{"Каменный кулак", "BLAST"},
 			{"Песчаная вспышка", "DEBUFF"},
@@ -100,7 +100,7 @@ final class SpellTable {
 			{"Цепь камня III", "CHAIN"},
 			{"Корнеплёт", "FIELD"},
 			{"Высасывание соков", "DRAIN"}};
-			case FIRE -> new String[][]{FIRE
+			case FIRE -> new String[][]{
 			{"Искра", "BEAM"},
 			{"Огненные стрелы", "VOLLEY"},
 			{"Пепельный взрыв", "BLAST"},
@@ -148,7 +148,7 @@ final class SpellTable {
 			{"Вал пламени", "CONE"},
 			{"Цепь пламени III", "CHAIN"},
 			{"Звезда солнца", "BLAST"}};
-			case AIR -> new String[][]{AIR
+			case AIR -> new String[][]{
 			{"Дуновение", "CONE"},
 			{"Воздушные лезвия", "VOLLEY"},
 			{"Вихревой шар", "ORB"},
@@ -196,7 +196,7 @@ final class SpellTable {
 			{"Буря клинков", "RAIN"},
 			{"Дух ветра", "DRAIN"},
 			{"Высший вихрь", "BEAM"}};
-			case DARK -> new String[][]{DARK
+			case DARK -> new String[][]{
 			{"Тень", "BEAM"},
 			{"Чёрная стрела", "VOLLEY"},
 			{"Сгусток мрака", "ORB"},
@@ -244,7 +244,7 @@ final class SpellTable {
 			{"Тёмный апокалипсис", "RAIN"},
 			{"Кладбищенская пыль", "HEAL"},
 			{"Конец всего", "BLAST"}};
-			case LIGHT -> new String[][]{LIGHT
+			case LIGHT -> new String[][]{
 			{"Луч рассвета", "BEAM"},
 			{"Свет-стрела", "VOLLEY"},
 			{"Сияющий шар", "ORB"},
@@ -292,7 +292,7 @@ final class SpellTable {
 			{"Высший суд", "STRIKE"},
 			{"Рассвет мира", "RAIN"},
 			{"Сила солнца", "VOLLEY"}};
-			case CIRCLE -> new String[][]{CIRCLE
+			case CIRCLE -> new String[][]{
 			{"Малый Луч печати", "BEAM"},
 			{"Малый Дождь рун", "VOLLEY"},
 			{"Малый Взрыв круга", "NOVA"},
@@ -344,7 +344,7 @@ final class SpellTable {
 			{"Луч рун", "BEAM"},
 			{"Залп рун", "VOLLEY"}
 			};
-			case LIGHTNING -> new String[][]{LIGHTNING
+			case LIGHTNING -> new String[][]{
 			{"Разряд", "BEAM"},
 			{"Искровые стрелы", "VOLLEY"},
 			{"Шаровая молния", "ORB"},

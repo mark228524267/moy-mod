@@ -32,7 +32,7 @@ while i < len(parts):
         new.append((n, a))
     it = iter(new)
     body2 = re.sub(r'\{"[^"]+", "\w+"\}', lambda m: '{"%s", "%s"}' % next(it), body)
-    out += [head, school, body2 + "};" + tail]
+    out += [head, body2 + "};" + tail]
     i += 3
 open(P, "w", encoding="utf-8").write("".join(out))
 print("заменено заклинаний:", changed)
