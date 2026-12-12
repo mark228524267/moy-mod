@@ -85,7 +85,7 @@ public final class ModEntities {
 		for (String k : BOSS_KINDS) {
 			Stats st = BY_ID.get(k);
 			float sc = 1.6f;
-			float bw = st != null ? st.w() * sc : k.equals("slime") ? 5.0f : 3.2f, bh = st != null ? st.h() * sc : k.equals("slime") ? 5.0f : 2.0f;
+			float bw = st != null ? st.w() * sc : k.equals("slime") ? 0.9f : 3.2f, bh = st != null ? st.h() * sc : k.equals("slime") ? 0.9f : 2.0f;
 			if (k.equals("hydra")) { bw = 5.5f; bh = 6.0f; }
 			if (k.equals("tarantula")) { bw = 5.4f; bh = 3.3f; }
 			BOSS_TYPES.put(k, reg("boss_" + k, EntityType.Builder.create(DungeonBossEntity::new, SpawnGroup.MONSTER).dimensions(bw, bh).maxTrackingRange(10)));

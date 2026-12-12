@@ -166,6 +166,7 @@ public class DungeonMob extends HostileEntity implements RangedAttackMob {
 		set(EntityAttributes.GENERIC_ATTACK_DAMAGE, s.dmg() * (1 + 0.04 * floor));
 		set(EntityAttributes.GENERIC_ARMOR, Math.min(25.0, s.armor() + 0.15 * floor));
 		setHealth(getMaxHealth());
+		com.arcanum.magic.Levels.tag(this);
 	}
 
 	protected void set(net.minecraft.registry.entry.RegistryEntry<net.minecraft.entity.attribute.EntityAttribute> a, double v) {

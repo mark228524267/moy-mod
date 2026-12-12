@@ -146,6 +146,7 @@ public final class DungeonManager {
 				}
 			}
 		}
+		bossDoor(w, L, true);
 		// подъём в стартовой комнате
 		int sx = L.cx(L.si), sz = L.cz(L.sj);
 		set(w, sx, FLOOR_Y + 1, sz, ModBlocks.DUNGEON_UP.getDefaultState());
@@ -184,6 +185,31 @@ public final class DungeonManager {
 			boss.refreshPositionAndAngles(L.cx(L.bi) + 0.5, FLOOR_Y + 1, L.cz(L.bj) + 0.5, 0, 0);
 			boss.setup(d, f);
 			w.spawnEntity(boss);
+		}
+	}
+
+	/** Железные двери в проёмах комнаты босса: закрыты, пока этаж не зачищен. */
+	private static void bossDoor(ServerWorld w, Layout L, boolean close) {
+		int rx = L.ox + 6 + L.bi * STEP, rz = L.oz + 6 + L.bj * STEP;
+		net.minecraft.block.BlockState st = close ? Blocks.IRON_BLOCK.getDefaultState() : Blocks.AIR.getDefaultState();
+		for (int y = 1; y <= 5; y++) {
+			for (int k = 6; k <= 10; k++) {
+				if (L.bi < 2) set(w, rx + ROOM, FLOOR_Y + y, rz + k, st);
+				if (L.bi > 0) set(w, rx - 1, FLOOR_Y + y, rz + k, st);
+				if (L.bj < 2) set(w, rx + k, FLOOR_Y + y, rz + ROOM, st);
+				if (L.bj > 0) set(w, rx + k, FLOOR_Y + y, rz - 1, st);
+			}
+		}
+	}
+
+	/** Этаж зачищен — двери в комнату босса открываются. */
+	public static void openBossDoors(ServerWorld w, int d, int f) {
+		Layout L = Layout.of(d, f);
+		bossDoor(w, L, false);
+		int bx = L.cx(L.bi), bz = L.cz(L.bj);
+		for (ServerPlayerEntity p : w.getPlayers(pl -> pl.squaredDistanceTo(bx, FLOOR_Y, bz) < 110 * 110)) {
+			p.sendMessage(Text.literal("Этаж зачищен — двери в зал стража открылись!").formatted(Formatting.GREEN), false);
+			w.playSound(null, p.getBlockPos(), net.minecraft.sound.SoundEvents.BLOCK_IRON_DOOR_OPEN, net.minecraft.sound.SoundCategory.BLOCKS, 1.2f, 0.6f);
 		}
 	}
 
@@ -330,6 +356,7 @@ public final class DungeonManager {
 			p.sendMessage(Text.literal("Страж этажа " + f + " повержен! +" + gold + " золота, +" + pts + " очк.").formatted(Formatting.GOLD), false);
 			if (f < 100) p.sendMessage(Text.literal("В центре зала открылся спуск вниз.").formatted(Formatting.GREEN), false);
 		}
+		bossDoor(w, L, false);
 		st.add("boss" + d + "_" + f);
 	}
 

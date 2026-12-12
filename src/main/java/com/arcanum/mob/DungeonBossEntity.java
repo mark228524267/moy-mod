@@ -38,16 +38,16 @@ public class DungeonBossEntity extends DungeonMob {
 		this.dungeon = dungeon;
 		this.floor = floor;
 		boolean slime = kind().equals("slime");
-		set(EntityAttributes.GENERIC_MAX_HEALTH, (150 + 55.0 * floor) * (slime ? 12.0 : 1.0));
-		set(EntityAttributes.GENERIC_ATTACK_DAMAGE, (6 + 0.9 * floor) * (slime ? 2.5 : 1.0));
-		set(EntityAttributes.GENERIC_ARMOR, Math.min(30.0, 4 + floor * 0.3));
-		set(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.28);
+		set(EntityAttributes.GENERIC_MAX_HEALTH, slime ? 80000.0 : (150 + 55.0 * floor));
+		set(EntityAttributes.GENERIC_ATTACK_DAMAGE, slime ? 150.0 : (6 + 0.9 * floor));
+		set(EntityAttributes.GENERIC_ARMOR, slime ? 30.0 : Math.min(30.0, 4 + floor * 0.3));
+		set(EntityAttributes.GENERIC_MOVEMENT_SPEED, slime ? 0.36 : 0.28);
 		set(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.9);
 		setHealth(getMaxHealth());
 		String title = floor % 10 == 0 ? "Властелин " : "Страж ";
-		setCustomName(Text.literal(slime ? "Великий Слизь, Правитель Слизей" : title + floor + "-го этажа"));
+		setCustomName(Text.literal(slime ? "Слизь [Ур. 1]" : title + floor + "-го этажа [Ур. " + com.arcanum.magic.Levels.of(this) + "]"));
 		setCustomNameVisible(true);
-		bar.setName(getDisplayName());
+		bar.setName(slime ? Text.literal("Слизь") : getDisplayName());
 	}
 
 	@Override
@@ -66,6 +66,10 @@ public class DungeonBossEntity extends DungeonMob {
 	protected void mobTick() {
 		super.mobTick();
 		bar.setPercent(getHealth() / getMaxHealth());
+		if (!doorsOpen && age % 20 == 0 && getWorld() instanceof ServerWorld dw && dw.getRegistryKey() == DungeonManager.KEY && floorMobsLeft() == 0) {
+			doorsOpen = true;
+			DungeonManager.openBossDoors(dw, dungeon, floor);
+		}
 		if (age % 100 == 0 && getTarget() != null && getWorld() instanceof ServerWorld w) {
 			Vec3d o = getPos();
 			for (PlayerEntity p : w.getEntitiesByClass(PlayerEntity.class, getBoundingBox().expand(7), e -> true)) {
@@ -88,6 +92,7 @@ public class DungeonBossEntity extends DungeonMob {
 
 	private boolean enraged = false;
 	private int lastWarn = -100;
+	private boolean doorsOpen = false;
 
 	/** Сколько обычных монстров ещё живо на этом этаже (этаж занимает ~100×100 блоков вокруг босса). */
 	private int floorMobsLeft() {

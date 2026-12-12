@@ -58,6 +58,7 @@ public final class MagicManager {
 		});
 
 		ServerTickEvents.END_SERVER_TICK.register(MagicManager::tick);
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> Levels.tagOnLoad(entity));
 
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (!(source.getAttacker() instanceof ServerPlayerEntity sp)) return;
@@ -70,7 +71,9 @@ public final class MagicManager {
 			m.gold += Math.max(1, Math.round(mob.getMaxHealth() / 4));
 			Quests.onKill(sp, m, entity);
 			markDirty(sp);
-			sp.sendMessage(Text.literal("+" + gain + " очк. прокачки").formatted(Formatting.GOLD), true);
+			int vl = Levels.of(entity), xp = Levels.xpFor(vl, sp.experienceLevel, mult);
+			sp.addExperience(xp);
+			sp.sendMessage(Text.literal("Ур. " + vl + ": +" + xp + " опыта, +" + gain + " очк. прокачки").formatted(Formatting.GOLD), true);
 			sync(sp);
 		});
 	}
