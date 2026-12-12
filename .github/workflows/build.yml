@@ -21,7 +21,12 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           chmod +x gradlew
-          ./gradlew build
+          # до 5 попыток: Maven иногда отвечает 429 (слишком много запросов)
+          for i in 1 2 3 4 5; do
+            ./gradlew build && exit 0
+            echo "Попытка $i не удалась, жду и повторяю..."; sleep $((i * 30))
+          done
+          exit 1
       - name: Положить мод в Releases
         uses: softprops/action-gh-release@v2
         with:
