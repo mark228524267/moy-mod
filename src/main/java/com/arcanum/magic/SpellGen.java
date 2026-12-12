@@ -39,6 +39,7 @@ final class SpellGen {
 			case DARK -> new String[]{"wither", "blindness", "weakness", "hunger"};
 			case LIGHT -> new String[]{"glowing", "weakness", "slowness"};
 			case LIGHTNING -> new String[]{"slowness", "nausea", "weakness"};
+			case CIRCLE -> new String[]{"wither", "weakness", "slowness", "blindness"};
 		};
 	}
 
@@ -51,6 +52,7 @@ final class SpellGen {
 			case DARK -> new String[]{"invisibility", "night_vision", "strength", "resistance"};
 			case LIGHT -> new String[]{"regeneration", "night_vision", "absorption", "haste"};
 			case LIGHTNING -> new String[]{"speed", "haste", "strength", "jump_boost"};
+			case CIRCLE -> new String[]{"strength", "resistance", "regeneration", "speed"};
 		};
 	}
 
@@ -106,7 +108,8 @@ final class SpellGen {
 	}
 
 	static Spell build(School sc, int idx, String name, String arch) {
-		int tier = idx / 5;
+		// заклинания кругов считаются как «ряды 10–19»: даже первое сильнее самого высокого заклинания обычной школы
+		int tier = idx / 5 + (sc == School.CIRCLE ? 10 : 0);
 		double[] b = base(arch);
 		double dmg = b[2] * (1 + 0.22 * tier), r = b[3] + 0.3 * tier;
 		int n = (int) b[4] + tier / 3;
@@ -222,6 +225,7 @@ final class SpellGen {
 	}
 
 	private static void blast(Ctx c, P p, Vec3d at, double r, double dmg) {
+		Fx.groundCircle(c, p.sc.color, Fx.ground(c.w, at), Math.max(1.5, r), 3);
 		for (LivingEntity t : Fx.enemiesNear(c, at, r)) {
 			Fx.hurt(c, t, dmg);
 			Fx.push(t, t.getPos().subtract(at).normalize().multiply(0.5).add(0, 0.25, 0));
@@ -237,7 +241,7 @@ final class SpellGen {
 	private static void strike(Ctx c, P p) {
 		Vec3d g = Fx.ground(c.w, Fx.aim(c, 36));
 		double r = p.r + 0.3 * c.lvl;
-		Tasks.repeat(4, 5, k -> Fx.ring(c.w, Fx.dust(p.sc.color, 1.3f), g.add(0, 0.15, 0), r * (1 - 0.15 * k), 24));
+		Fx.groundCircle(c, p.sc.color, g, Math.max(2.0, r), 8);
 		Tasks.later(22, () -> {
 			for (int y = 0; y < 16; y++) c.w.spawnParticles(p.main(), g.x, g.y + y, g.z, 4, 0.3, 0.3, 0.3, 0.02);
 			blast(c, p, g.add(0, 0.5, 0), r, c.dmg(p.dmg));
@@ -247,6 +251,7 @@ final class SpellGen {
 
 	private static void rain(Ctx c, P p) {
 		Vec3d center = Fx.aim(c, 30);
+		Fx.groundCircle(c, p.sc.color, Fx.ground(c.w, center), p.r, 8);
 		int hits = 6 + p.n + c.lvl;
 		Tasks.repeat(hits, 4, k -> {
 			double a = c.w.random.nextDouble() * Math.PI * 2, rr = Math.sqrt(c.w.random.nextDouble()) * p.r;
@@ -265,6 +270,7 @@ final class SpellGen {
 		Vec3d g = Fx.ground(c.w, Fx.aim(c, 28));
 		double r = p.r + 0.3 * c.lvl;
 		int pulses = 6 + p.tier / 2 + c.lvl;
+		Fx.groundCircle(c, p.sc.color, g, r, pulses * 3);
 		Tasks.repeat(pulses, 10, k -> {
 			Fx.ring(c.w, p.main(), g.add(0, 0.2, 0), r, Math.max(16, (int) (r * 8)));
 			Fx.particles(c.w, Fx.dust(p.sc.color, 1.3f), g.add(0, 0.6, 0), 25, r * 0.5, 0.02);

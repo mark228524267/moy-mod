@@ -13,7 +13,9 @@ public enum School {
 	AIR("Воздух", 0xD6EEF5, "entity.breeze.shoot", () -> ParticleTypes.CLOUD),
 	DARK("Тьма", 0x8B3CC4, "entity.wither.shoot", () -> ParticleTypes.SQUID_INK),
 	LIGHT("Свет", 0xFFE680, "entity.evoker.cast_spell", () -> ParticleTypes.END_ROD),
-	LIGHTNING("Электричество", 0xFFF23A, "entity.lightning_bolt.thunder", () -> ParticleTypes.ELECTRIC_SPARK);
+	LIGHTNING("Электричество", 0xFFF23A, "entity.lightning_bolt.thunder", () -> ParticleTypes.ELECTRIC_SPARK),
+	/** Магия кругов: открывается после полного изучения одной школы; сильнее высших заклинаний, но каждый каст тратит начертанный круг. */
+	CIRCLE("Круги", 0xFF3D5A, "block.enchantment_table.use", () -> ParticleTypes.ENCHANT);
 
 	public final String ru;
 	public final int color;

@@ -33,10 +33,23 @@ public final class ModEntities {
 			new Stats("cyclops", 170, 14, 0.23, 4, 0.8, 1.4f, 3.4f, 0x9A7A66, 0x3A2A22, 2),
 			new Stats("minotaur", 100, 12, 0.28, 6, 0.6, 0.9f, 2.6f, 0x4A2E1E, 0xE8DCC0, 3),
 			new Stats("hellhound", 38, 7, 0.38, 2, 0.1, 0.8f, 0.9f, 0x2A1A18, 0xFF7A18, 5),
-			new Stats("hydra", 230, 16, 0.22, 8, 1.0, 1.6f, 3.0f, 0x3A3A2E, 0xE06A18, 0)};
+			new Stats("hydra", 230, 16, 0.22, 8, 1.0, 3.0f, 5.5f, 0x3A3A2E, 0xE06A18, 0),
+			new Stats("necromancer", 40, 7, 0.26, 2, 0.0, 0.6f, 1.95f, 0x2A2A3A, 0x6AE0A0, 0),
+			new Stats("werewolf", 60, 9, 0.40, 2, 0.2, 0.8f, 2.0f, 0x5A4A3A, 0xD8C040, 4),
+			new Stats("shadow_assassin", 36, 10, 0.36, 1, 0.0, 0.6f, 1.95f, 0x14141C, 0x8B3CC4, 0),
+			new Stats("ice_giant", 190, 15, 0.22, 6, 0.9, 1.5f, 3.6f, 0x9AC8E8, 0x3A78C8, 0)};
 
 	private static final Map<String, Stats> BY_ID = new HashMap<>();
 	public static final Map<String, EntityType<DungeonMob>> MOB_TYPES = new HashMap<>();
+	/** Виды боссов подземелий (у каждого подземелья свой босс; на 50 этаже — гигантская слизь). */
+	public static final String[] BOSS_KINDS = {"skeleton_knight", "golem_guardian", "cultist", "ghoul", "hydra", "dark_knight", "cyclops", "minotaur", "tarantula", "orc", "hellhound", "slime"};
+	public static final Map<String, EntityType<DungeonBossEntity>> BOSS_TYPES = new HashMap<>();
+
+	/** Какой босс охраняет этаж f подземелья d. */
+	public static String bossKind(int d, int f) {
+		if (f == 50) return "slime";
+		return BOSS_KINDS[Math.floorMod(d, BOSS_KINDS.length - 1)];
+	}
 
 	public static final EntityType<StoneMinerEntity> STONE_MINER = reg("stone_miner",
 			EntityType.Builder.create(StoneMinerEntity::new, SpawnGroup.MONSTER).dimensions(0.8f, 2.3f).maxTrackingRange(8));
@@ -61,6 +74,11 @@ public final class ModEntities {
 			BY_ID.put(s.id(), s);
 			MOB_TYPES.put(s.id(), reg(s.id(), EntityType.Builder.create(DungeonMob::new, SpawnGroup.MONSTER)
 					.dimensions(s.w(), s.h()).maxTrackingRange(8)));
+		}
+		for (String k : BOSS_KINDS) {
+			Stats st = BY_ID.get(k);
+			float bw = st != null ? st.w() * 1.6f : k.equals("slime") ? 5.0f : 3.2f, bh = st != null ? st.h() * 1.6f : k.equals("slime") ? 5.0f : 2.0f;
+			BOSS_TYPES.put(k, reg("boss_" + k, EntityType.Builder.create(DungeonBossEntity::new, SpawnGroup.MONSTER).dimensions(bw, bh).maxTrackingRange(10)));
 		}
 		for (String id : NPC_IDS) {
 			NPCS.put(id, reg(id, EntityType.Builder.create(CitizenEntity::new, SpawnGroup.CREATURE).dimensions(0.6f, 1.95f).maxTrackingRange(8)));
@@ -88,6 +106,7 @@ public final class ModEntities {
 			}
 		}
 		FabricDefaultAttributeRegistry.register(DUNGEON_BOSS, DungeonMob.attrs(new Stats("boss", 200, 10, 0.28, 4, 0.9, 1.0f, 2.8f, 0, 0, 0)));
+		for (EntityType<DungeonBossEntity> t : BOSS_TYPES.values()) FabricDefaultAttributeRegistry.register(t, DungeonMob.attrs(new Stats("boss", 200, 10, 0.28, 4, 0.9, 1.0f, 2.8f, 0, 0, 0)));
 		for (EntityType<CitizenEntity> t : NPCS.values()) FabricDefaultAttributeRegistry.register(t, CitizenEntity.createAttributes());
 	}
 }

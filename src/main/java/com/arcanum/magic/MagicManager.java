@@ -180,6 +180,10 @@ public final class MagicManager {
 			msg(p, "Электричество откроется, когда мастерство другой школы достигнет 5 уровня");
 			return;
 		}
+		if (s.group().equals(School.CIRCLE.name()) && !Skills.circleOpen(m::level)) {
+			msg(p, "Магия кругов откроется, когда вы полностью изучите (все 50 заклинаний) одну из школ");
+			return;
+		}
 		boolean cr = p.isCreative();
 		int price = cr ? 0 : s.priceFor(cur);
 		if (m.points < price) { msg(p, "Нужно очков: " + price); return; }
@@ -232,7 +236,10 @@ public final class MagicManager {
 		int lvl = Math.min(skill, cap);
 		double cost = sp.mana() * (1 + 0.28 * (lvl - 1));
 		if (m.mana < cost && !p.isCreative()) { msg(p, "Недостаточно маны (" + (int) cost + ")"); return; }
+		boolean circle = sp.school() == School.CIRCLE && !p.isCreative();
+		if (circle && !takeScroll(p, false)) { msg(p, "Нужен начертанный круг: нарисуйте его на столе мага (бумага + чернильный мешок)"); return; }
 		if (!p.isCreative()) m.mana -= cost;
+		if (circle) takeScroll(p, true);
 		double cdMul = Math.max(0.3, 1 - 0.04 * m.level("haste")) * (1 - 0.05 * (lvl - 1));
 		m.cd.put(id, now + (long) (sp.cooldown() * cdMul));
 
@@ -263,31 +270,35 @@ public final class MagicManager {
 		}
 	}
 
-	/** Общая визуализация любого каста: вращающийся магический круг под ногами, спираль вверх и вспышка у рук. */
+	/** Общая визуализация любого каста: круг в воздухе перед руками (как на скриншотах), круг на земле и спираль вверх. */
 	private static void flourish(Ctx c, Spell sp) {
 		net.minecraft.particle.ParticleEffect main = sp.school().particle();
-		net.minecraft.particle.DustParticleEffect dust = Fx.dust(sp.school().color, 1.6f);
+		int rgb = sp.school().color;
 		net.minecraft.util.math.Vec3d o = c.p.getPos();
 		Fx.particles(c.w, main, o.add(0, 1.2, 0), 20, 0.5, 0.08);
-		Fx.particles(c.w, dust, o.add(0, 1.2, 0), 14, 0.4, 0.02);
-		Tasks.repeat(14, 1, k -> {
+		Tasks.repeat(7, 3, k -> {
 			if (!c.live()) return;
+			net.minecraft.util.math.Vec3d look = Fx.look(c), eye = c.p.getEyePos();
+			net.minecraft.util.math.Vec3d at = eye.add(look.multiply(1.7)).subtract(0, 0.35, 0);
+			Fx.circleFacing(c.w, rgb, at, look, 0.95 + 0.04 * k, k * 0.5);
 			net.minecraft.util.math.Vec3d base = c.p.getPos();
-			double r = 1.7 - 0.05 * k, spin = k * 0.45;
-			// круг с лучами-руной
-			for (int i = 0; i < 28; i++) {
-				double a = i * Math.PI * 2 / 28 + spin;
-				c.w.spawnParticles(dust, base.x + Math.cos(a) * r, base.y + 0.08, base.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
-			}
-			for (int i = 0; i < 6; i++) {
-				double a = i * Math.PI / 3 - spin;
-				for (double rr = 0.2; rr < r; rr += 0.3) c.w.spawnParticles(dust, base.x + Math.cos(a) * rr, base.y + 0.08, base.z + Math.sin(a) * rr, 1, 0, 0, 0, 0);
-			}
-			// спираль вверх
+			Fx.circleFlat(c.w, rgb, base.add(0, 0.06, 0), 1.7, -k * 0.35);
 			for (int i = 0; i < 3; i++) {
-				double a = spin * 2 + i * Math.PI * 2 / 3;
-				c.w.spawnParticles(main, base.x + Math.cos(a) * 0.9, base.y + 0.15 * k, base.z + Math.sin(a) * 0.9, 1, 0, 0, 0, 0);
+				double a = k * 0.9 + i * Math.PI * 2 / 3;
+				c.w.spawnParticles(main, base.x + Math.cos(a) * 0.9, base.y + 0.3 * k, base.z + Math.sin(a) * 0.9, 1, 0, 0, 0, 0);
 			}
 		});
+	}
+
+	/** Есть ли в инвентаре начертанный круг; при consume=true забирает один. */
+	private static boolean takeScroll(ServerPlayerEntity p, boolean consume) {
+		for (int i = 0; i < p.getInventory().size(); i++) {
+			ItemStack st = p.getInventory().getStack(i);
+			if (st.isOf(com.arcanum.ModItems.CIRCLE_SCROLL)) {
+				if (consume) st.decrement(1);
+				return true;
+			}
+		}
+		return false;
 	}
 }

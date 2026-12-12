@@ -45,6 +45,11 @@ public final class MobSpec {
 
 	private MobSpec(String id) { this.id = id; }
 
+	/** Есть ли у моба файл модели (иначе используем гуманоидный рендерер с его текстурой). */
+	public static boolean exists(String id) {
+		return MobSpec.class.getResource("/assets/arcanum/mobmodels/" + id + ".json") != null;
+	}
+
 	public static synchronized MobSpec get(String id) {
 		MobSpec s = CACHE.get(id);
 		if (s == null) {

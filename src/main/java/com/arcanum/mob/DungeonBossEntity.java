@@ -28,17 +28,24 @@ public class DungeonBossEntity extends DungeonMob {
 		setPersistent();
 	}
 
+	@Override
+	public String kind() {
+		String k = super.kind();
+		return k.startsWith("boss_") ? k.substring(5) : k;
+	}
+
 	public void setup(int dungeon, int floor) {
 		this.dungeon = dungeon;
 		this.floor = floor;
-		set(EntityAttributes.GENERIC_MAX_HEALTH, 150 + 55.0 * floor);
-		set(EntityAttributes.GENERIC_ATTACK_DAMAGE, 6 + 0.9 * floor);
+		boolean slime = kind().equals("slime");
+		set(EntityAttributes.GENERIC_MAX_HEALTH, (150 + 55.0 * floor) * (slime ? 4.0 : 1.0));
+		set(EntityAttributes.GENERIC_ATTACK_DAMAGE, (6 + 0.9 * floor) * (slime ? 1.6 : 1.0));
 		set(EntityAttributes.GENERIC_ARMOR, Math.min(30.0, 4 + floor * 0.3));
 		set(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.28);
 		set(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.9);
 		setHealth(getMaxHealth());
 		String title = floor % 10 == 0 ? "Властелин " : "Страж ";
-		setCustomName(Text.literal(title + floor + "-го этажа"));
+		setCustomName(Text.literal(slime ? "Великий Слизь, Правитель Слизей" : title + floor + "-го этажа"));
 		setCustomNameVisible(true);
 		bar.setName(getDisplayName());
 	}
@@ -73,7 +80,7 @@ public class DungeonBossEntity extends DungeonMob {
 			if (!enraged && getHealth() < getMaxHealth() * 0.5f) {
 				enraged = true;
 				set(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.36);
-				summon(w2, "goblin"); summon(w2, "bandit");
+				if (!kind().equals("slime")) { summon(w2, "goblin"); summon(w2, "bandit"); }
 				w2.spawnParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + 2.5, getZ(), 20, 1, 0.5, 1, 0);
 			}
 		}
@@ -86,6 +93,22 @@ public class DungeonBossEntity extends DungeonMob {
 		Vec3d o = getPos();
 		var near = w.getEntitiesByClass(PlayerEntity.class, getBoundingBox().expand(14), e -> e.isAlive() && !e.isSpectator());
 		float dmg = (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+		if (kind().equals("slime")) {
+			// «Поглощение»: слизь восстанавливает здоровье, бьёт волной и замедляет всех рядом
+			heal(getMaxHealth() * 0.03f);
+			for (PlayerEntity p : near) {
+				if (p.squaredDistanceTo(this) < 196) {
+					p.damage(w.getDamageSources().mobAttack(this), dmg * 0.9f);
+					Vec3d v = p.getPos().subtract(o).normalize().multiply(1.3);
+					p.setVelocity(v.x, 0.5, v.z); p.velocityModified = true;
+					p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 1));
+				}
+			}
+			w.spawnParticles(ParticleTypes.ITEM_SLIME, o.x, o.y + 2, o.z, 120, 3.0, 2.0, 3.0, 0.1);
+			for (int i = 0; i < 60; i++) { double a = i * Math.PI / 30; w.spawnParticles(ParticleTypes.SPLASH, o.x + Math.cos(a) * 12, o.y + 0.3, o.z + Math.sin(a) * 12, 3, 0.2, 0.3, 0.2, 0.05); }
+			com.arcanum.magic.Fx.sound(w, o, "entity.slime.squish", 2.0f, 0.5f);
+			return;
+		}
 		switch (dungeon % 7) {
 			case 0 -> { // Склеп: призывает скелетов-рыцарей
 				for (int i = 0; i < 2 + floor / 30; i++) summon(w, "skeleton_knight");

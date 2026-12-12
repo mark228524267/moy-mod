@@ -46,6 +46,17 @@ public final class Skills {
 		return false;
 	}
 
+	/** Магия кругов открывается, когда в какой-нибудь одной школе изучены все 50 заклинаний. */
+	public static boolean circleOpen(java.util.function.Function<String, Integer> lvl) {
+		for (School s : School.values()) {
+			if (s == School.CIRCLE) continue;
+			boolean all = true;
+			for (Spell sp : Spells.of(s)) if (lvl.apply(sp.id()) < 1) { all = false; break; }
+			if (all) return true;
+		}
+		return false;
+	}
+
 	public static List<Skill> group(String g) {
 		List<Skill> out = new ArrayList<>();
 		for (Skill s : ALL) if (s.group().equals(g)) out.add(s);

@@ -44,7 +44,7 @@ public class DungeonMob extends HostileEntity implements RangedAttackMob {
 				.add(EntityAttributes.GENERIC_FOLLOW_RANGE, 30);
 	}
 
-	private boolean ranged() { return kind().equals("cultist") || kind().equals("hydra"); }
+	private boolean ranged() { return kind().equals("cultist") || kind().equals("hydra") || kind().equals("necromancer"); }
 
 	/** Скелет-рыцарь: перед ударом стучит мечом в щит (3 раза), потом бьёт. */
 	private int windup = 0;
@@ -95,9 +95,10 @@ public class DungeonMob extends HostileEntity implements RangedAttackMob {
 		int steps = Math.max(1, (int) (d.length() / 0.5));
 		for (int i = 0; i < steps; i++) {
 			Vec3d p = a.add(d.multiply(i / (double) steps));
-			w.spawnParticles(kind().equals("hydra") ? ParticleTypes.FLAME : ParticleTypes.WITCH, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0);
+			w.spawnParticles(kind().equals("hydra") ? ParticleTypes.FLAME : kind().equals("necromancer") ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.WITCH, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0);
 		}
 		if (kind().equals("hydra")) target.setOnFireFor(5);
+		if (kind().equals("necromancer")) { var wi = Fx.eff("wither"); if (wi != null && target instanceof LivingEntity tl) tl.addStatusEffect(new StatusEffectInstance(wi, 80, 1), this); }
 		target.damage(w.getDamageSources().indirectMagic(this, this), (float) getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE));
 		Fx.sound(w, getPos(), Fx.snd("entity.evoker.cast_spell"), 0.7f, 1.3f);
 	}
@@ -117,6 +118,21 @@ public class DungeonMob extends HostileEntity implements RangedAttackMob {
 				l2.velocityModified = true;
 			}
 		}
+		if (ok && target instanceof LivingEntity ld) {
+			String k = kind();
+			if (k.equals("shadow_assassin")) {
+				var bl = Fx.eff("blindness"); var wi = Fx.eff("wither");
+				if (bl != null) ld.addStatusEffect(new StatusEffectInstance(bl, 60, 0), this);
+				if (wi != null) ld.addStatusEffect(new StatusEffectInstance(wi, 80, 1), this);
+			}
+			if (k.equals("ice_giant")) {
+				var sl = Fx.eff("slowness");
+				if (sl != null) ld.addStatusEffect(new StatusEffectInstance(sl, 100, 2), this);
+				ld.takeKnockback(1.2, getX() - ld.getX(), getZ() - ld.getZ());
+				ld.velocityModified = true;
+			}
+			if (k.equals("werewolf")) heal(2.0f);
+		}
 		if (ok && target instanceof LivingEntity l && kind().equals("ghoul")) {
 			var e = Fx.eff("hunger");
 			if (e != null) l.addStatusEffect(new StatusEffectInstance(e, 120, 1), this);
@@ -135,7 +151,8 @@ public class DungeonMob extends HostileEntity implements RangedAttackMob {
 			case "cyclops" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
 			case "dark_knight" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.NETHERITE_SWORD));
 			case "goblin" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.WOODEN_SWORD));
-			case "cultist" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
+			case "cultist", "necromancer" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
+			case "shadow_assassin" -> equipStack(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
 			default -> { }
 		}
 	}

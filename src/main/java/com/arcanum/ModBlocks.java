@@ -22,6 +22,9 @@ public final class ModBlocks {
 	public static final Block ORE_LARGE = reg("magestone_ore_large", new ExperienceDroppingBlock(
 			UniformIntProvider.create(5, 9), AbstractBlock.Settings.copy(Blocks.GOLD_ORE).strength(5.0f, 6.0f).luminance(s -> 7)));
 
+	/** Стол мага: на нём чертят магические круги на бумаге (бумага + чернильный мешок). */
+	public static final Block MAGE_TABLE = reg("mage_table", new com.arcanum.world.MageTableBlock(AbstractBlock.Settings.copy(Blocks.CRAFTING_TABLE).luminance(s -> 6)));
+
 	private static AbstractBlock.Settings portal() {
 		return AbstractBlock.Settings.create().strength(-1.0f, 3600000.0f).dropsNothing().luminance(s -> 10);
 	}

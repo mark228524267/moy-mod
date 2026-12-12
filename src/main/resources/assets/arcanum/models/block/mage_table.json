@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "arcanum:block/mage_table_side",
+    "down": "arcanum:block/mage_table_bottom",
+    "up": "arcanum:block/mage_table_top",
+    "north": "arcanum:block/mage_table_side",
+    "south": "arcanum:block/mage_table_side",
+    "east": "arcanum:block/mage_table_side",
+    "west": "arcanum:block/mage_table_side"
+  }
+}

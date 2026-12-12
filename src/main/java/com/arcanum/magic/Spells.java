@@ -62,8 +62,9 @@ public final class Spells {
 		add("thunderstorm", School.LIGHTNING, 2, "Грозовой шторм", "Серия молний в области вокруг точки прицела.", 40, 360, Spells::thunderstorm);
 		for (School sc : School.values()) {
 			String[][] t = SpellTable.of(sc);
+			int off = sc == School.CIRCLE ? 0 : 3;
 			for (int i = 0; i < t.length; i++) {
-				Spell sp = SpellGen.build(sc, 3 + i, t[i][0], t[i][1]);
+				Spell sp = SpellGen.build(sc, off + i, t[i][0], t[i][1]);
 				ALL.add(sp);
 				BY_ID.put(sp.id(), sp);
 			}
@@ -222,6 +223,7 @@ public final class Spells {
 	private static void meteor(Ctx c) {
 		Vec3d g = Fx.ground(c.w, Fx.aim(c, 40));
 		double r = 5 + c.lvl;
+		Fx.groundCircle(c, 0xFF5A1F, g, r, 10);
 		Fx.sound(c.w, c.p.getPos(), "entity.blaze.shoot", 1.0f, 0.6f);
 		Tasks.repeat(4, 5, k -> Fx.ring(c.w, ParticleTypes.FLAME, g.add(0, 0.2, 0), r * (0.4 + 0.2 * k), 30));
 		Tasks.repeat(10, 2, k -> {
@@ -411,7 +413,7 @@ public final class Spells {
 	private static void skyPillar(Ctx c) {
 		Vec3d g = Fx.ground(c.w, Fx.aim(c, 36));
 		double r = 2.5 + 0.5 * c.lvl;
-		Tasks.repeat(4, 5, k -> Fx.ring(c.w, Fx.dust(0xFFE680, 1.4f), g.add(0, 0.15, 0), r * (1 - 0.15 * k), 24));
+		Fx.groundCircle(c, 0xFFE680, g, r + 0.5, 8);
 		Fx.sound(c.w, g, "block.beacon.activate", 1.0f, 1.5f);
 		Tasks.later(22, () -> {
 			for (int y = 0; y < 30; y++) c.w.spawnParticles(ParticleTypes.END_ROD, g.x, g.y + y, g.z, 4, 0.25 * (r / 3), 0.3, 0.25 * (r / 3), 0.02);

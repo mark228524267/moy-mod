@@ -74,6 +74,7 @@ public class ArcanumClient implements ClientModInitializer {
 		}
 
 		ClientModels.register();
+		ClientModels.registerBosses();
 		EntityRendererRegistry.register(ModEntities.DUNGEON_BOSS, ctx -> new HumanoidRenderer<>(ctx, "boss", 1.5f));
 		for (String role : ModEntities.NPC_IDS) {
 			EntityRendererRegistry.register(ModEntities.NPCS.get(role), ctx -> new HumanoidRenderer<>(ctx, role, 1.0f));

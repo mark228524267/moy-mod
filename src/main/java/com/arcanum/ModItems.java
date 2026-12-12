@@ -31,6 +31,9 @@ public final class ModItems {
 	public static final Item SLIME_EGG = reg("gel_slime_spawn_egg",
 			new SpawnEggItem(ModEntities.SLIME, 0x7FC8FF, 0x3A78C8, new Item.Settings()));
 
+	/** Начертанный магический круг: расходуется при касте заклинаний школы «Круги». */
+	public static final Item CIRCLE_SCROLL = reg("circle_scroll", new Item(new Item.Settings().rarity(Rarity.UNCOMMON)));
+
 	public static final Item ELIXIR_SMALL = reg("mana_elixir_small", new MagicConsumables.ManaElixir(60, new Item.Settings().maxCount(16)));
 	public static final Item ELIXIR_MEDIUM = reg("mana_elixir_medium", new MagicConsumables.ManaElixir(150, new Item.Settings().maxCount(16).rarity(Rarity.UNCOMMON)));
 	public static final Item ELIXIR_LARGE = reg("mana_elixir_large", new MagicConsumables.ManaElixir(320, new Item.Settings().maxCount(16).rarity(Rarity.RARE)));
@@ -72,6 +75,8 @@ public final class ModItems {
 						for (Item it : ModGear.SWORDS) e.add(it);
 						for (Item[] set : ModGear.ARMOR) for (Item it : set) e.add(it);
 						e.add(ModBlocks.DUNGEON_GATE);
+						e.add(ModBlocks.MAGE_TABLE);
+						e.add(CIRCLE_SCROLL);
 						for (Stats st : ModEntities.MOBS) e.add(Registries.ITEM.get(Arcanum.id(st.id() + "_spawn_egg")));
 						e.add(STONE_MINER_EGG);
 						e.add(CRYSTAL_SPIDER_EGG);

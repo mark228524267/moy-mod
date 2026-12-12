@@ -179,7 +179,7 @@ public final class DungeonManager {
 			}
 		}
 		// босс
-		DungeonBossEntity boss = ModEntities.DUNGEON_BOSS.create(w);
+		DungeonBossEntity boss = ModEntities.BOSS_TYPES.get(ModEntities.bossKind(d, f)).create(w);
 		if (boss != null) {
 			boss.refreshPositionAndAngles(L.cx(L.bi) + 0.5, FLOOR_Y + 1, L.cz(L.bj) + 0.5, 0, 0);
 			boss.setup(d, f);
@@ -203,7 +203,8 @@ public final class DungeonManager {
 	private static List<String> pool(int f) {
 		List<String> p = new ArrayList<>(List.of("goblin", "ghoul", "bandit", "gel_slime", "tarantula", "hellhound"));
 		if (f > 10) p.addAll(List.of("orc", "cultist", "skeleton_knight", "skeleton_knight", "minotaur"));
-		if (f > 25) p.addAll(List.of("orc", "skeleton_knight", "cultist", "dark_knight", "minotaur", "hellhound", "tarantula"));
+		if (f > 25) p.addAll(List.of("orc", "skeleton_knight", "cultist", "dark_knight", "minotaur", "hellhound", "tarantula", "werewolf", "necromancer"));
+		if (f > 35) p.addAll(List.of("shadow_assassin", "ice_giant", "werewolf"));
 		if (f > 40) p.addAll(List.of("cyclops", "golem_guardian"));
 		if (f > 50) p.addAll(List.of("dark_knight", "dark_knight", "golem_guardian", "cyclops", "hydra"));
 		if (f > 80) p.addAll(List.of("golem_guardian", "dark_knight", "hydra", "cyclops"));

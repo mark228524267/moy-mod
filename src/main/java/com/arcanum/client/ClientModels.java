@@ -10,19 +10,27 @@ import net.minecraft.entity.mob.MobEntity;
 public final class ClientModels {
 	public static void register() {
 		for (ModEntities.Stats st : ModEntities.MOBS) {
-			switch (st.id()) {
-				case "goblin", "orc", "cyclops", "minotaur", "hellhound", "skeleton_knight", "dark_knight", "golem_guardian", "hydra" ->
-						reg(ModEntities.MOB_TYPES.get(st.id()), st.id(), st.w() * 0.6f);
-				default -> {
-					// bandit, ghoul, cultist: раньше рендерера не было -> NPE и вылет игры. Используем гуманоидный рендерер с их текстурами.
-					EntityRendererRegistry.register(ModEntities.MOB_TYPES.get(st.id()),
-							ctx -> new HumanoidRenderer<>(ctx, st.id(), 1.0f));
-				}
+			String id = st.id();
+			if (MobSpec.exists(id)) {
+				reg(ModEntities.MOB_TYPES.get(id), id, st.w() * 0.6f);
+			} else {
+				// bandit, ghoul, cultist и любой моб без файла модели: раньше рендерера не было -> игра вылетала, когда моб появлялся рядом
+				EntityRendererRegistry.register(ModEntities.MOB_TYPES.get(id), ctx -> new HumanoidRenderer<>(ctx, id, Math.max(1.0f, st.h() / 1.95f)));
 			}
 		}
 		reg(ModEntities.TARANTULA, "tarantula", 1.1f);
 		reg(ModEntities.CRYSTAL_SPIDER, "crystal_spider", 0.7f);
 		reg(ModEntities.SLIME, "gel_slime", 0.25f);
+	}
+
+	/** Боссы подземелий: та же модель, что у обычного моба, но в 1.6 раза крупнее (слизь — в 2.5 раза от обычной). */
+	public static void registerBosses() {
+		for (var e : ModEntities.BOSS_TYPES.entrySet()) {
+			String k = e.getKey(), tex = k.equals("slime") ? "gel_slime" : k;
+			float extra = k.equals("slime") ? 2.45f : 1.6f;
+			if (MobSpec.exists(tex)) EntityRendererRegistry.register(e.getValue(), ctx -> new SpecRenderer<com.arcanum.mob.DungeonBossEntity>(ctx, tex, 1.2f, extra));
+			else EntityRendererRegistry.register(e.getValue(), ctx -> new HumanoidRenderer<>(ctx, tex, extra));
+		}
 	}
 
 	private static <T extends MobEntity> void reg(EntityType<? extends T> type, String id, float shadow) {

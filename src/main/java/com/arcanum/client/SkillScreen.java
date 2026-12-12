@@ -97,6 +97,9 @@ public class SkillScreen extends Screen {
 		int gc = color(group);
 		ctx.enableScissor(x0 + 2, treeTop, x0 + pw - 2, treeBottom);
 
+		if (!group.equals(Skills.STATS)) {
+			drawRadial(ctx, list, x0, pw, mx, my, gc);
+		} else {
 		for (Skill s : list) {
 			if (s.parent() == null) continue;
 			Skill p = Skills.BY_ID.get(s.parent());
@@ -128,7 +131,13 @@ public class SkillScreen extends Screen {
 			final Skill fs = s;
 			if (ny + bs > treeTop && ny < treeBottom) btns.add(new Btn(nx, Math.max(ny, treeTop), bs, bs, () -> selected = fs));
 		}
+		}
 		ctx.disableScissor();
+		if (group.equals(School.CIRCLE.name()) && !Skills.circleOpen(ClientState::level)) {
+			String lock = "Заблокировано: изучите все 50 заклинаний любой одной школы";
+			ctx.fill(x0 + 2, treeTop, x0 + pw - 2, treeTop + 14, 0xDD400000);
+			ctx.drawCenteredTextWithShadow(textRenderer, lock, x0 + pw / 2, treeTop + 3, 0xFFFF9090);
+		}
 		if (group.equals(School.LIGHTNING.name()) && !Skills.lightningOpen(ClientState::level)) {
 			String lock = "Заблокировано: мастерство любой другой школы должно быть 5 ур.";
 			ctx.fill(x0 + 2, treeTop, x0 + pw - 2, treeTop + 14, 0xDD400000);
@@ -185,6 +194,78 @@ public class SkillScreen extends Screen {
 							() -> ClientPlayNetworking.send(new ActionPayload("bind", bound ? "" : sid, slot)));
 				}
 			}
+		}
+	}
+
+	/** Позиция узла в радиальном дереве: корень в центре, ряды расходятся веером вверх. */
+	private int[] radialPos(Skill s, int hubX, int hubY) {
+		if (s.col() >= 5) return new int[]{hubX - 40, hubY};              // мастерство школы рядом с центром
+		if (s.row() == 0 && s.col() == 0) return new int[]{hubX, hubY};   // стартовое заклинание — в центре
+		double deg = s.row() == 0 ? -90 + (s.col() - 2.5) * 36 : -90 + (s.col() - 2) * 34;
+		double r = s.row() == 0 ? 22 : 22 + s.row() * 15.5;
+		double a = Math.toRadians(deg);
+		return new int[]{(int) Math.round(hubX + Math.cos(a) * r), (int) Math.round(hubY + Math.sin(a) * r)};
+	}
+
+	private static void disc(DrawContext ctx, int cx, int cy, int r, int color) {
+		for (int dy = -r; dy <= r; dy++) {
+			int w = (int) Math.round(Math.sqrt(r * r - dy * dy + 0.5));
+			ctx.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, color);
+		}
+	}
+
+	private static void link(DrawContext ctx, int x1, int y1, int x2, int y2, int color, int thick) {
+		int n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+		for (int i = 0; i <= n; i++) {
+			int x = x1 + (x2 - x1) * i / Math.max(1, n), y = y1 + (y2 - y1) * i / Math.max(1, n);
+			ctx.fill(x, y, x + thick, y + thick, color);
+		}
+	}
+
+	/** Дерево заклинаний в виде звёздного веера: круглые узлы, светящиеся ветки и концентрические дуги (как в играх-RPG). */
+	private void drawRadial(DrawContext ctx, List<Skill> list, int x0, int pw, int mx, int my, int gc) {
+		int hubX = x0 + pw / 2, hubY = treeBottom - 14;
+		// дуги-ярусы на фоне
+		for (int t = 1; t <= 10; t++) {
+			double r = 22 + t * 15.5;
+			for (int d = -78; d <= 78; d += 2) {
+				double a = Math.toRadians(-90 + d);
+				int px = (int) (hubX + Math.cos(a) * r), py = (int) (hubY + Math.sin(a) * r);
+				if (py >= treeTop && py <= treeBottom) ctx.fill(px, py, px + 1, py + 1, 0x33FFFFFF);
+			}
+		}
+		for (Skill s : list) {
+			if (s.parent() == null) continue;
+			Skill p = Skills.BY_ID.get(s.parent());
+			int[] a = radialPos(p, hubX, hubY), b = radialPos(s, hubX, hubY);
+			boolean lit = ClientState.level(p.id()) > 0;
+			if (lit) link(ctx, a[0] - 1, a[1] - 1, b[0] - 1, b[1] - 1, (gc & 0x00FFFFFF) | 0x55000000, 3);
+			link(ctx, a[0], a[1], b[0], b[1], lit ? gc : 0xFF3A3A4A, 1);
+		}
+		Skill hover = null;
+		int rr = 7;
+		for (Skill s : list) {
+			int[] pos = radialPos(s, hubX, hubY);
+			int nx = pos[0], ny = pos[1];
+			if (ny < treeTop - rr || ny > treeBottom + rr) continue;
+			int lv = ClientState.level(s.id());
+			boolean unlocked = s.parent() == null || ClientState.level(s.parent()) > 0;
+			boolean afford = unlocked && lv < s.max() && ClientState.points >= s.priceFor(lv);
+			int border = lv > 0 ? gc : unlocked ? 0xFF9A9AB0 : 0xFF3A3A48;
+			if (lv > 0) disc(ctx, nx, ny, rr + 3, (gc & 0x00FFFFFF) | 0x44000000);
+			disc(ctx, nx, ny, rr + 1, border);
+			disc(ctx, nx, ny, rr, lv > 0 ? 0xFF24243C : 0xFF12121A);
+			if (lv > 0) disc(ctx, nx, ny, 3, gc);
+			if (afford) ctx.drawBorder(nx - rr - 1, ny - rr - 1, 2 * rr + 3, 2 * rr + 3, 0xFF55FF55);
+			if (s == selected) ctx.drawBorder(nx - rr - 3, ny - rr - 3, 2 * rr + 7, 2 * rr + 7, 0xFFFFFFFF);
+			if (s.group() != null && s.col() >= 5) ctx.drawCenteredTextWithShadow(textRenderer, "★", nx, ny - 4, lv > 0 ? 0xFFFFFFFF : 0xFF888899);
+			if (mx >= nx - rr && mx <= nx + rr && my >= ny - rr && my <= ny + rr) hover = s;
+			final Skill fs = s;
+			btns.add(new Btn(nx - rr, ny - rr, 2 * rr + 1, 2 * rr + 1, () -> selected = fs));
+		}
+		if (hover != null) {
+			final Skill hs = hover;
+			ctx.drawTooltip(textRenderer, Text.literal(hs.name() + "  " + ClientState.level(hs.id()) + "/" + hs.max()), mx + 8, my - 6);
 		}
 	}
 
