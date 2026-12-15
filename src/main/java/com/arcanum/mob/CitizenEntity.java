@@ -6,6 +6,7 @@ import com.arcanum.net.OpenScreenPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.goal.ActiveTargetGoal;
+import net.minecraft.entity.ai.goal.FleeEntityGoal;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
 import net.minecraft.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.entity.ai.goal.LookAtEntityGoal;
@@ -15,6 +16,9 @@ import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.mob.SlimeEntity;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
@@ -48,10 +52,24 @@ public class CitizenEntity extends PathAwareEntity {
 		if (role().equals("guard")) { // стража бросается на любых враждебных монстров
 			goalSelector.add(2, new MeleeAttackGoal(this, 1.15, true));
 			targetSelector.add(1, new ActiveTargetGoal<>(this, HostileEntity.class, true));
+			targetSelector.add(2, new ActiveTargetGoal<>(this, SlimeEntity.class, true));
+		} else { // все остальные жители боятся монстров и убегают от них
+			goalSelector.add(1, new FleeEntityGoal<>(this, HostileEntity.class, 16.0f, 1.0, 1.5));
+			goalSelector.add(1, new FleeEntityGoal<>(this, SlimeEntity.class, 12.0f, 1.0, 1.4));
 		}
 		if (!role().equals("guard") && !role().equals("king")) goalSelector.add(4, new WanderAroundFarGoal(this, 0.6));
 		goalSelector.add(5, new LookAtEntityGoal(this, PlayerEntity.class, 8.0f));
 		goalSelector.add(6, new LookAroundGoal(this));
+	}
+
+	@Override
+	public void tickMovement() {
+		super.tickMovement();
+		// испуганный житель: над головой «пот страха», пока рядом монстр
+		if (!getWorld().isClient && age % 15 == 0 && !role().equals("guard") && getWorld() instanceof ServerWorld sw
+				&& !sw.getEntitiesByClass(HostileEntity.class, getBoundingBox().expand(10, 4, 10), e -> e.isAlive()).isEmpty()) {
+			sw.spawnParticles(ParticleTypes.SPLASH, getX(), getY() + getHeight() + 0.2, getZ(), 4, 0.25, 0.1, 0.25, 0.02);
+		}
 	}
 
 	@Override

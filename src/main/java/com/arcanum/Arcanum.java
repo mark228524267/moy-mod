@@ -6,6 +6,7 @@ import com.arcanum.mob.MineSpawner;
 import com.arcanum.net.Net;
 import com.arcanum.world.ContinentBiomeSource;
 import com.arcanum.world.ContinentGenerator;
+import com.arcanum.world.Graves;
 import com.arcanum.world.WorldEvents;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
@@ -38,6 +39,15 @@ public class Arcanum implements ModInitializer {
 		Registry.register(Registries.CHUNK_GENERATOR, id("continent"), ContinentGenerator.CODEC);
 		Registry.register(Registries.BIOME_SOURCE, id("continent"), ContinentBiomeSource.CODEC);
 		WorldEvents.init();
+		Graves.register();
+		com.arcanum.world.Races.register();
+		com.arcanum.gear.Affixes.register();
+		com.arcanum.world.MainQuest.register();
+		com.arcanum.world.Landmarks.register();
+		com.arcanum.mob.BossAttacks.register();
+		com.arcanum.gear.Relics.register();
+		com.arcanum.world.Tower.register();
+		com.arcanum.world.Waystones.register();
 
 		// Руда магокамня (3 размера) — во всех биомах Верхнего мира
 		for (String s : new String[]{"small", "medium", "large"}) {

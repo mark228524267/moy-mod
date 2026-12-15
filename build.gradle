@@ -8,6 +8,13 @@ group = project.maven_group
 
 base { archivesName = project.archives_base_name }
 
+// Maven Central иногда отвечает «429 Too Many Requests», поэтому берём те же файлы из зеркала
+repositories.configureEach { repo ->
+	if (repo instanceof MavenArtifactRepository && repo.url.toString().startsWith('https://repo.maven.apache.org')) {
+		repo.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+	}
+}
+
 loom {
 	mods {
 		"arcanum" {

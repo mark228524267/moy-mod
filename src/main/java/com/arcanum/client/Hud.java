@@ -21,7 +21,7 @@ public final class Hud {
 		ctx.fill(bx, by, bx + fill, by + 6, 0xFF3FA7FF);
 		ctx.drawText(font, "Мана " + ClientState.mana + "/" + ClientState.maxMana, bx, by - 10, 0xFF9FD0FF, true);
 		ctx.drawText(font, "Золото: " + ClientState.gold, bx, by - 32, 0xFFFFE066, true);
-		if (!ClientState.quest.isEmpty()) ctx.drawText(font, font.trimToWidth("Задание: " + ClientState.quest, 300), bx, by - 43, 0xFFB5F5B5, true);
+		if (!InfoHud.visible && !ClientState.quest.isEmpty()) ctx.drawText(font, font.trimToWidth("Задание: " + ClientState.quest, 300), bx, by - 43, 0xFFB5F5B5, true);
 		ctx.drawText(font, "Очки: " + ClientState.points + "  [" + ArcanumClient.OPEN.getBoundKeyLocalizedText().getString() + "]",
 				bx, by - 21, 0xFFFFD35A, true);
 

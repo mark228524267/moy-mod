@@ -45,7 +45,6 @@ public final class MagicManager {
 			if (!m.gotKit) {
 				m.gotKit = true;
 				handler.player.giveItemStack(new ItemStack(com.arcanum.ModItems.CONTINENT_MAP));
-				handler.player.giveItemStack(new ItemStack(com.arcanum.ModItems.STAFFS[0]));
 				markDirty(handler.player);
 			}
 			// открыть все рецепты мода в зелёной книге (придёт уведомление «новые рецепты»)
@@ -168,7 +167,7 @@ public final class MagicManager {
 			cd[i] = until == null ? 0 : (int) Math.max(0, until - now);
 		}
 		ServerPlayNetworking.send(p, new SyncPayload(p.isCreative() ? 99999 : m.points, (int) m.mana, maxMana(p, m), m.gold, com.arcanum.magic.Quests.describe(m),
-				new LinkedHashMap<>(m.lvl), m.slots.clone(), cd));
+				new LinkedHashMap<>(m.lvl), m.slots.clone(), cd, com.arcanum.world.MainQuest.describe(p)));
 	}
 
 	// ---------- прокачка ----------
@@ -273,26 +272,14 @@ public final class MagicManager {
 		}
 	}
 
-	/** Общая визуализация любого каста: три светящихся круга-«врата» перед руками, большой круг на земле и искры. */
+	/**
+	 * Визуализация каста: у игрока — лишь короткая россыпь искр у рук (ничего не загораживает обзор).
+	 * Магический круг рисует само заклинание там, куда оно сработало.
+	 */
 	private static void flourish(Ctx c, Spell sp) {
 		net.minecraft.particle.ParticleEffect main = sp.school().particle();
-		int rgb = sp.school().color;
-		net.minecraft.util.math.Vec3d o = c.p.getPos(), look = Fx.look(c), eye = c.p.getEyePos();
-		Fx.particles(c.w, main, o.add(0, 1.2, 0), 14, 0.5, 0.08);
-		double[] dist = {1.3, 1.85, 2.4};
-		double[] rad = {1.15, 0.9, 0.62};
-		for (int i = 0; i < 3; i++) {
-			Fx.circleFx(c.w, eye.add(look.multiply(dist[i])).subtract(0, 0.3, 0), look, rgb, rad[i], 16 + i * 2);
-		}
-		Fx.circleFx(c.w, o.add(0, 0.06, 0), new net.minecraft.util.math.Vec3d(0, 1, 0), rgb, 1.9, 24);
-		Tasks.repeat(5, 3, k -> {
-			if (!c.live()) return;
-			net.minecraft.util.math.Vec3d base = c.p.getPos();
-			for (int i = 0; i < 3; i++) {
-				double a = k * 0.9 + i * Math.PI * 2 / 3;
-				c.w.spawnParticles(main, base.x + Math.cos(a) * 0.9, base.y + 0.3 * k, base.z + Math.sin(a) * 0.9, 1, 0, 0, 0, 0);
-			}
-		});
+		net.minecraft.util.math.Vec3d o = c.p.getPos();
+		Fx.particles(c.w, main, o.add(0, 0.9, 0), 6, 0.4, 0.05);
 	}
 
 	/** Есть ли в инвентаре начертанный круг; при consume=true забирает один. */

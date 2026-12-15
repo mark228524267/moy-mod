@@ -108,5 +108,19 @@
   "entity.arcanum.boss_hellhound": "Dungeon Boss",
   "entity.arcanum.boss_slime": "Dungeon Boss",
   "block.arcanum.mage_table": "Mage's Table",
-  "item.arcanum.circle_scroll": "Drawn Magic Circle"
+  "item.arcanum.circle_scroll": "Drawn Magic Circle",
+  "key.arcanum.hud": "Toggle info panels and minimap",
+  "block.arcanum.waystone": "Waystone",
+  "block.arcanum.trial_core": "Trial Core",
+  "item.arcanum.relic_boots": "Wind Boots",
+  "item.arcanum.relic_owl": "Owl Eye",
+  "item.arcanum.relic_phoenix": "Phoenix Feather",
+  "item.arcanum.relic_heart": "Titan Heart",
+  "item.arcanum.relic_pearl": "Sea Pearl",
+  "item.arcanum.relic_cloud": "Cloud Amulet",
+  "item.arcanum.relic_magnet": "Soul Magnet",
+  "item.arcanum.relic_fang": "Vampire Fang",
+  "item.arcanum.warrior_sigil": "Warrior Sigil",
+  "item.arcanum.summoner_sigil": "Summoner Sigil",
+  "item.arcanum.necro_sigil": "Necromancer Sigil"
 }

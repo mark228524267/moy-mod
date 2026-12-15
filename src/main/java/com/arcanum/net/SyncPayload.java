@@ -9,7 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Сервер → клиент: полное состояние магии игрока. cd — остаток перезарядки слотов в тиках. */
-public record SyncPayload(int points, int mana, int maxMana, int gold, String quest, Map<String, Integer> levels, String[] slots, int[] cd)
+public record SyncPayload(int points, int mana, int maxMana, int gold, String quest, Map<String, Integer> levels, String[] slots, int[] cd, String main)
 		implements CustomPayload {
 	public static final CustomPayload.Id<SyncPayload> ID = new CustomPayload.Id<>(Arcanum.id("sync"));
 
@@ -24,7 +24,7 @@ public record SyncPayload(int points, int mana, int maxMana, int gold, String qu
 			String[] sl = new String[4];
 			int[] cd = new int[4];
 			for (int i = 0; i < 4; i++) { sl[i] = b.readString(); cd[i] = b.readVarInt(); }
-			return new SyncPayload(points, mana, max, gold, quest, lv, sl, cd);
+			return new SyncPayload(points, mana, max, gold, quest, lv, sl, cd, b.readString());
 		}
 
 		@Override
@@ -43,6 +43,7 @@ public record SyncPayload(int points, int mana, int maxMana, int gold, String qu
 				b.writeString(v.slots[i]);
 				b.writeVarInt(v.cd[i]);
 			}
+			b.writeString(v.main);
 		}
 	};
 

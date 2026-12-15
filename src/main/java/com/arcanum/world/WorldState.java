@@ -24,6 +24,11 @@ public class WorldState extends PersistentState {
 
 	public boolean has(String f) { return flags.contains(f); }
 
+	/** Все отметки с таким началом, по алфавиту. */
+	public java.util.List<String> withPrefix(String prefix) {
+		return flags.stream().filter(f -> f.startsWith(prefix)).sorted().toList();
+	}
+
 	public void add(String f) {
 		if (flags.add(f)) markDirty();
 	}
