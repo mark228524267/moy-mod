@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "MXM",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "M": {
+      "item": "arcanum:small_magestone"
+    },
+    "X": {
+      "item": "minecraft:iron_sword"
+    }
+  },
+  "result": {
+    "id": "arcanum:warrior_sigil",
+    "count": 1
+  }
+}

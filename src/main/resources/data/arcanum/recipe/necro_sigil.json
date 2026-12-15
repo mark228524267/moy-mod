@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "MXM",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "M": {
+      "item": "arcanum:small_magestone"
+    },
+    "X": {
+      "item": "minecraft:rotten_flesh"
+    }
+  },
+  "result": {
+    "id": "arcanum:necro_sigil",
+    "count": 1
+  }
+}

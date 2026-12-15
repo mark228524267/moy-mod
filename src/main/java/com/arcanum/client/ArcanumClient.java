@@ -24,11 +24,13 @@ import org.lwjgl.glfw.GLFW;
 
 public class ArcanumClient implements ClientModInitializer {
 	public static KeyBinding OPEN;
+	public static KeyBinding TOGGLE_HUD;
 	public static final KeyBinding[] CAST = new KeyBinding[4];
 
 	@Override
 	public void onInitializeClient() {
 		OPEN = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.arcanum.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.arcanum"));
+		TOGGLE_HUD = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.arcanum.hud", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.arcanum"));
 		int[] keys = {GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_V};
 		for (int i = 0; i < 4; i++) {
 			CAST[i] = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.arcanum.cast" + (i + 1), InputUtil.Type.KEYSYM, keys[i], "key.categories.arcanum"));
@@ -37,6 +39,7 @@ public class ArcanumClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (mc.player == null) { CutsceneClient.stop(mc); return; }
 			CutsceneClient.tick(mc);
+			while (TOGGLE_HUD.wasPressed()) InfoHud.visible = !InfoHud.visible;
 			while (OPEN.wasPressed()) {
 				if (mc.currentScreen == null) {
 					ClientPlayNetworking.send(new ActionPayload("sync", "", 0));
@@ -65,7 +68,7 @@ public class ArcanumClient implements ClientModInitializer {
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientState.reset());
 
-		HudRenderCallback.EVENT.register((ctx, tickCounter) -> { Hud.render(ctx); CutsceneClient.render(ctx); });
+		HudRenderCallback.EVENT.register((ctx, tickCounter) -> { Hud.render(ctx); InfoHud.render(ctx); CutsceneClient.render(ctx); });
 
 		// модель посоха зависит от размера магокамня
 		for (var staff : ModItems.STAFFS) {

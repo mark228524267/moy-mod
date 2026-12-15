@@ -76,6 +76,9 @@ public final class ModItems {
 						for (Item[] set : ModGear.ARMOR) for (Item it : set) e.add(it);
 						e.add(ModBlocks.DUNGEON_GATE);
 						e.add(ModBlocks.MAGE_TABLE);
+						e.add(ModBlocks.WAYSTONE);
+						for (Item sigil : com.arcanum.gear.Relics.SIGILS) e.add(sigil);
+						for (Item relic : com.arcanum.gear.Relics.ALL) e.add(relic);
 						e.add(CIRCLE_SCROLL);
 						for (Stats st : ModEntities.MOBS) e.add(Registries.ITEM.get(Arcanum.id(st.id() + "_spawn_egg")));
 						e.add(STONE_MINER_EGG);

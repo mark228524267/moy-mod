@@ -96,7 +96,7 @@ public class DungeonBossEntity extends DungeonMob {
 
 	/** Сколько обычных монстров ещё живо на этом этаже (этаж занимает ~100×100 блоков вокруг босса). */
 	private int floorMobsLeft() {
-		return getWorld().getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, getBoundingBox().expand(100, 20, 100),
+		return getWorld().getEntitiesByClass(net.minecraft.entity.mob.HostileEntity.class, getBoundingBox().expand(190, 20, 190),
 				e -> e != this && e.isAlive() && !(e instanceof DungeonBossEntity)).size();
 	}
 

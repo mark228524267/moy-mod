@@ -9,6 +9,7 @@ import java.util.Map;
 public final class ClientState {
 	public static int points, mana, maxMana = 50, gold;
 	public static String quest = "";
+	public static String main = "";
 	public static Map<String, Integer> levels = new HashMap<>();
 	public static String[] slots = {"", "", "", ""};
 	public static final long[] cdEnd = new long[4];
@@ -21,6 +22,7 @@ public final class ClientState {
 		maxMana = p.maxMana();
 		gold = p.gold();
 		quest = p.quest();
+		main = p.main();
 		levels = new HashMap<>(p.levels());
 		slots = p.slots().clone();
 		for (int i = 0; i < 4; i++) cdEnd[i] = now + p.cd()[i];
@@ -32,6 +34,7 @@ public final class ClientState {
 		maxMana = 50;
 		gold = 0;
 		quest = "";
+		main = "";
 		levels = new HashMap<>();
 		slots = new String[]{"", "", "", ""};
 		for (int i = 0; i < 4; i++) cdEnd[i] = 0;

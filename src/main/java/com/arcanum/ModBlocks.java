@@ -25,6 +25,13 @@ public final class ModBlocks {
 	/** Стол мага: на нём чертят магические круги на бумаге (бумага + чернильный мешок). */
 	public static final Block MAGE_TABLE = reg("mage_table", new com.arcanum.world.MageTableBlock(AbstractBlock.Settings.copy(Blocks.CRAFTING_TABLE).luminance(s -> 6)));
 
+	/** Путевой камень: перемещение между открытыми камнями. */
+	public static final Block WAYSTONE = reg("waystone", new com.arcanum.world.WaystoneBlock(
+			AbstractBlock.Settings.copy(Blocks.STONE_BRICKS).nonOpaque().luminance(s -> 9)));
+
+	/** Ядро испытания Башни. */
+	public static final Block TRIAL_CORE = reg("trial_core", new com.arcanum.world.TrialCoreBlock(portal()));
+
 	private static AbstractBlock.Settings portal() {
 		return AbstractBlock.Settings.create().strength(-1.0f, 3600000.0f).dropsNothing().luminance(s -> 10);
 	}

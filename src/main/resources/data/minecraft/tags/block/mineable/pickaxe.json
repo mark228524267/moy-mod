@@ -3,6 +3,7 @@
   "values": [
     "arcanum:magestone_ore_small",
     "arcanum:magestone_ore_medium",
-    "arcanum:magestone_ore_large"
+    "arcanum:magestone_ore_large",
+    "arcanum:waystone"
   ]
 }

@@ -108,5 +108,19 @@
   "entity.arcanum.boss_hellhound": "Босс подземелья",
   "entity.arcanum.boss_slime": "Босс подземелья",
   "block.arcanum.mage_table": "Стол мага",
-  "item.arcanum.circle_scroll": "Начертанный магический круг"
+  "item.arcanum.circle_scroll": "Начертанный магический круг",
+  "key.arcanum.hud": "Показать/скрыть панели и мини-карту",
+  "block.arcanum.waystone": "Путевой камень",
+  "block.arcanum.trial_core": "Ядро испытания",
+  "item.arcanum.relic_boots": "Сапоги ветра",
+  "item.arcanum.relic_owl": "Глаз совы",
+  "item.arcanum.relic_phoenix": "Перо феникса",
+  "item.arcanum.relic_heart": "Сердце титана",
+  "item.arcanum.relic_pearl": "Морская жемчужина",
+  "item.arcanum.relic_cloud": "Амулет облаков",
+  "item.arcanum.relic_magnet": "Магнит душ",
+  "item.arcanum.relic_fang": "Клык вампира",
+  "item.arcanum.warrior_sigil": "Знак воина",
+  "item.arcanum.summoner_sigil": "Знак призывателя",
+  "item.arcanum.necro_sigil": "Знак некроманта"
 }
