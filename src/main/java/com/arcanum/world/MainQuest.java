@@ -4,6 +4,7 @@ import com.arcanum.magic.MagicManager;
 import com.arcanum.magic.PlayerMagic;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -26,7 +27,30 @@ public final class MainQuest {
 			"Пройдите 25-й этаж Башни",
 			"Покорите 50-й этаж Башни"};
 
+	private static final String[] INTRO = {
+			"…Тьма. Холод. Затем — свет.",
+			"Голос: «Душа из другого мира, ты услышана. Арканум умирает: тысячу лет назад Владыка демонов был заперт в Башне Испытаний, но печать трескается.»",
+			"«Три ключа держат её: Память — Древо мира, Небо — Парящие острова, Огонь — Цитадель демонов. Пройди Башню и стань сильнее, чем герои прошлого.»",
+			"Начните с малого: найдите путевой камень у ворот города."};
+	private static final String[] STORY = {
+			"Камень отозвался: на нём выбиты имена героев, шедших в Башню. Ни одно не дошло до вершины.",
+			"Первая плита Башни вспыхнула. Стены шепчут: «Ещё один…». Печать слабеет, но пока держится.",
+			"Древо мира помнит всё. В его корнях — карта Башни и первый ключ, ключ Памяти. Нити света тянутся к небу, к островам.",
+			"Пятый этаж позади. Чемпион пал, и Башня на миг затихла: она оценивает вас.",
+			"Острова парят над миром на силе второго ключа, ключа Неба. Внизу виден багровый шпиль: Цитадель демонов, где слуги Владыки ждут.",
+			"Десять этажей. Вы понимаете: Башня не тюрьма, а сердце мира, и Владыка питается её силой.",
+			"Владыка цитадели пал, ключ Огня ваш. Теперь Башня примет вас до самой вершины.",
+			"Двадцать пятый этаж. На стенах письмена: «Он не злодей. Он тоже был героем, пока не решил, что мир нужно спасать любой ценой».",
+			"Вершина. Владыка демонов склоняет голову: «Ты первый, кто дошёл. Я не печать, я страж. Теперь хранитель — ты». Арканум спасён, но ваша история только начинается."};
+
 	public static void register() {
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			WorldState st = WorldState.get(server);
+			String key = "story:" + handler.player.getUuidAsString();
+			if (st.has(key)) return;
+			st.add(key);
+			for (String line : INTRO) handler.player.sendMessage(Text.literal(line).formatted(Formatting.ITALIC, Formatting.GRAY), false);
+		});
 		ServerTickEvents.END_SERVER_TICK.register(MainQuest::tick);
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity.getCustomName() == null || !entity.getCustomName().getString().equals("Владыка цитадели")) return;
@@ -90,6 +114,7 @@ public final class MainQuest {
 				MagicManager.sync(p);
 				p.sendMessage(Text.literal("[Квест] Выполнено: " + GOALS[i] + ". +" + 100 * (i + 1) + " золота, +" + (3 + i) + " очк.")
 						.formatted(Formatting.GOLD), false);
+				p.sendMessage(Text.literal(STORY[i]).formatted(Formatting.ITALIC, Formatting.GRAY), false);
 				p.playSoundToPlayer(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.PLAYERS, 0.8f, 1.0f);
 			}
 		}

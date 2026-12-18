@@ -53,17 +53,27 @@ public final class Landmarks {
 		if (plan == null) {
 			if (server.getTicks() % 40 != 0) return;
 			for (int i = 0; i < POS.length; i++) {
-				if (st.has("lm_done" + i) || !playerNear(w, i)) continue;
+				if (st.has(doneKey(i)) || !playerNear(w, i)) continue;
 				prepare(w, st, i);
 				return;
 			}
 			return;
 		}
-		for (int n = 0; n < 500 && done < plan.size(); n++, done++) {
-			Map.Entry<BlockPos, BlockState> e = plan.get(done);
+		int placed = 0, scanned = 0;
+		while (done < plan.size() && placed < 500 && scanned < 8000) {
+			Map.Entry<BlockPos, BlockState> e = plan.get(done++);
+			scanned++;
+			BlockState now = w.getBlockState(e.getKey());
+			if (now == e.getValue() || (e.getValue().isAir() && now.isAir())) continue;
 			w.setBlockState(e.getKey(), e.getValue(), Block.NOTIFY_LISTENERS);
+			placed++;
 		}
 		if (done >= plan.size()) finish(w, st);
+	}
+
+	/** Древо перестроено заново, поэтому у него новый ключ. */
+	private static String doneKey(int i) {
+		return (i == 0 ? "lm2_done" : "lm_done") + i;
 	}
 
 	private static boolean playerNear(ServerWorld w, int i) {
@@ -90,7 +100,7 @@ public final class Landmarks {
 		Map<BlockPos, BlockState> map = new LinkedHashMap<>();
 		CHESTS.clear();
 		Random r = Random.create(9000L + i);
-		if (i == 0) tree(map, r, x, y, z);
+		if (i == 0) worldTree(map, x, y, z);
 		else if (i == 1) islands(w, map, r, x, Math.max(150, y + 45), z);
 		else citadel(map, r, x, y, z);
 		plan = new ArrayList<>(map.entrySet());
@@ -115,7 +125,39 @@ public final class Landmarks {
 		}
 	}
 
-	// ---------- Древо мира ----------
+	/** Древо мира хранится готовым файлом: строки «x y z код». Сначала стираем старое древо. */
+	private static void worldTree(Map<BlockPos, BlockState> map, int x, int y, int z) {
+		for (int h = 0; h <= 56; h++) {
+			for (int dx = -24; dx <= 24; dx++) {
+				for (int dz = -24; dz <= 24; dz++) put(map, x + dx, y + h, z + dz, Blocks.AIR);
+			}
+		}
+		BlockState leaves = Blocks.CHERRY_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, true);
+		BlockState azalea = Blocks.FLOWERING_AZALEA_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, true);
+		try (java.io.InputStream in = Landmarks.class.getResourceAsStream("/data/arcanum/structures/world_tree.txt")) {
+			if (in == null) return;
+			java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+			String line;
+			while ((line = reader.readLine()) != null) {
+				String[] p = line.split(" ");
+				if (p.length < 4) continue;
+				int px = x + Integer.parseInt(p[0]), py = y + Integer.parseInt(p[1]), pz = z + Integer.parseInt(p[2]);
+				switch (p[3]) {
+					case "W" -> put(map, px, py, pz, Blocks.DARK_OAK_WOOD);
+					case "L" -> map.put(new BlockPos(px, py, pz), leaves);
+					case "A" -> map.put(new BlockPos(px, py, pz), azalea);
+					case "S" -> put(map, px, py, pz, Blocks.SHROOMLIGHT);
+					case "G" -> put(map, px, py, pz, Blocks.PURPLE_STAINED_GLASS);
+					case "C" -> chest(map, px, py, pz);
+					default -> put(map, px, py, pz, Blocks.AIR);
+				}
+			}
+		} catch (java.io.IOException | NumberFormatException e) {
+			// без файла дерево просто не появится
+		}
+	}
+
+	// ---------- Древо мира (прежняя версия, больше не используется) ----------
 	private static void tree(Map<BlockPos, BlockState> map, Random r, int x, int y, int z) {
 		for (int h = -4; h < 40; h++) {
 			disc(map, x, y + h, z, h < 6 ? 6 : h < 25 ? 4 : 3, Blocks.DARK_OAK_WOOD);
@@ -259,7 +301,7 @@ public final class Landmarks {
 			chest.markDirty();
 		}
 		if (current == 2) guard(w, POS[2][0], w.getBlockState(CHESTS.get(0)).isOf(Blocks.CHEST) ? CHESTS.get(0).getY() : 80, POS[2][1]);
-		st.add("lm_done" + current);
+		st.add(doneKey(current));
 		for (ServerPlayerEntity p : w.getPlayers()) {
 			p.sendMessage(Text.literal("[Система] Открыто чудо света: " + NAME[current] + " (X " + POS[current][0] + ", Z " + POS[current][1] + ")")
 					.formatted(Formatting.LIGHT_PURPLE), false);
